@@ -11,3 +11,5 @@ Before deploying these configuration changes:
 5. Deploy the media worker with its updated `POCKETBASE_URL`, then deploy the web build and scheduled workflows together after reconciliation; release iOS separately. Check that Atlas billing validates against the same destination. Confirm production traffic and record writes use the destination before resuming normal writes.
 
 The checked-in merge workflow currently defaults to `plan`; a successful plan does not restore data. Do not restore an older backup over a live destination without reconciling intervening writes. Rollback requires coordinating writes and reconciling any records created after cutover before switching endpoints back.
+
+The staging workflow deploys the cycle branch as the `staging` Cloudflare Pages preview. The deployment log reports its URL. It uses the Atlas Clerk publishable key and the live shared PocketBase; all writes affect that shared database. It uses PocketBase file uploads instead of the production media worker. A custom staging domain and Clerk authorization for that domain must be configured separately if the Pages preview host cannot use the live Clerk instance.
