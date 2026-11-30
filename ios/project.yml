@@ -75,7 +75,7 @@ targets:
         # Release builds (TestFlight / App Store) must never ship localhost endpoints.
         Release:
           APS_ENVIRONMENT: production
-          ATLAS_PB_URL: "https://signal-k-starsailors.fly.dev"
+          ATLAS_PB_URL: "https://signal-k-pocketbase.fly.dev"
           ATLAS_BILLING_URL: "https://signal-k-atlas-billing.fly.dev"
           # Public, write-only PostHog project token (US Cloud, project 199773), the same kind of key the web ships.
           # Debug builds keep it empty so local runs don't send events. Never put the personal API key (phx_) here.

@@ -30,7 +30,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm test
         env:
-          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+          VITE_PB_URL: https://signal-k-pocketbase.fly.dev
           VITE_ATLAS_MEDIA_URL: ${{ vars.VITE_ATLAS_MEDIA_URL }}
           # ASV-42: without these two the bundle silently fell back to
           # src/lib/pocketbase.ts's dev default (http://127.0.0.1:8093) and
@@ -62,7 +62,7 @@ jobs:
       # e2e specs would pass.
       - run: npm run build
         env:
-          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+          VITE_PB_URL: https://signal-k-pocketbase.fly.dev
           VITE_ATLAS_MEDIA_URL: ${{ vars.VITE_ATLAS_MEDIA_URL }}
           # ASV-42: without these two the bundle silently fell back to
           # src/lib/pocketbase.ts's dev default (http://127.0.0.1:8093) and

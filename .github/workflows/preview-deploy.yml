@@ -4,7 +4,7 @@ name: Deploy Cloudflare Pages preview
 # returns the canonical preview URL; do not construct a pages.dev hostname here.
 on:
   push:
-    branches-ignore: [master]
+    branches-ignore: [master, cycle/2026-11-30]
   workflow_dispatch: {}
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm test
         env:
-          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+          VITE_PB_URL: https://signal-k-pocketbase.fly.dev
           VITE_ATLAS_MEDIA_URL: ${{ vars.VITE_ATLAS_MEDIA_URL }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
           # Keep the lazy analytics chunk out of the deterministic test gate.
@@ -40,7 +40,7 @@ jobs:
       - name: Build preview artifact
         run: npm run build
         env:
-          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+          VITE_PB_URL: https://signal-k-pocketbase.fly.dev
           VITE_ATLAS_MEDIA_URL: ${{ vars.VITE_ATLAS_MEDIA_URL }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}

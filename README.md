@@ -76,18 +76,20 @@ Star Sailors ecosystem, not just Atlas.
 | --- | --- | --- |
 | Production app | https://youratlas.cc/ | Custom domain on Cloudflare Pages project `atlas`, added 2026-07-17 (zone purchased via Cloudflare Domains). Falls back to https://atlas-4xz.pages.dev/ — **not** `atlas.pages.dev`, that subdomain belongs to an unrelated third party (FieldMaps). |
 | Cloudflare Pages dashboard | https://dash.cloudflare.com/ → Workers & Pages → `atlas` | Build logs, deployment history, custom domains, env vars. Requires the account behind `CLOUDFLARE_ACCOUNT_ID`. |
-| Production PocketBase (API) | https://signal-k-starsailors.fly.dev | Shared Star Sailors backend — also used by other apps in the ecosystem, not Atlas-specific. Same value as the `PB_URL` / `VITE_PB_URL` secrets/vars below. |
-| PocketBase admin UI | https://signal-k-starsailors.fly.dev/_/ | Superuser login required — this is where to inspect/edit `sky_events`, `atlas_observations`, users, etc. directly, and where to clean up any test data. |
-| Fly.io app dashboard | https://fly.io/apps/signal-k-starsailors | Machine status, logs, restarts for the PocketBase host. |
+| Production PocketBase (API) | https://signal-k-pocketbase.fly.dev | Shared Star Sailors backend — also used by other apps in the ecosystem, not Atlas-specific. The production workflows and media worker use this host. |
+| PocketBase admin UI | https://signal-k-pocketbase.fly.dev/_/ | Superuser login required — this is where to inspect/edit `sky_events`, `atlas_observations`, users, etc. directly, and where to clean up any test data. |
+| Fly.io app dashboard | https://fly.io/apps/signal-k-pocketbase | Machine status, logs, restarts for the PocketBase host. |
 | GitHub Actions runs | https://github.com/Signal-K/atlas/actions | CI, deploys, and the three scheduled jobs below. |
-| GitHub repo secrets/vars | https://github.com/Signal-K/atlas/settings/secrets/actions | Where `PB_URL`, `CLOUDFLARE_API_TOKEN`, etc. (below) actually live. |
+| GitHub repo secrets/vars | https://github.com/Signal-K/atlas/settings/secrets/actions | Where credentials and deployment variables (below) live. |
 
 Local dev talks to the same production PocketBase by default
-(`.env.example` → `VITE_PB_URL=https://signal-k-starsailors.fly.dev`) unless
+(`.env.example` → `VITE_PB_URL=https://signal-k-pocketbase.fly.dev`) unless
 you override it with a local/Docker instance. For battery-friendly local work,
 prefer `make up`: it runs only PocketBase in Docker and runs Vite on the host.
 Use `make docker-up` only when you explicitly need the frontend container.
 Use `make demo` for a no-Docker demo-mode frontend.
+
+For the data reconciliation and deployment sequence, see [the PocketBase cutover runbook](docs/operations/pocketbase-cutover.md).
 
 ### Demo access links
 
@@ -158,10 +160,7 @@ directly (not through the app runtime, and not gated on CI passing):
   submissions for admin approval a few times a day (`npm run moderate` /
   `scripts/moderate-photo-challenges.mjs`); doesn't auto-approve anything.
 
-All three need these repo secrets set (Settings &rarr; Secrets and
-variables &rarr; Actions):
-
-- `PB_URL` — the shared PocketBase URL (same value as `VITE_PB_URL`).
+Production workflows use the shared PocketBase URL in their checked-in configuration. Set `PB_URL` when running scripts locally. The jobs need these repo secrets set (Settings &rarr; Secrets and variables &rarr; Actions):
 - `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` — a PocketBase superuser account,
   used to read/write across all users' records (row-level rules restrict
   normal auth tokens to their own data).
@@ -199,7 +198,7 @@ Needs, in this repo's GitHub settings:
 - Secrets: `CLOUDFLARE_API_TOKEN` (Pages:Edit permission), `CLOUDFLARE_ACCOUNT_ID`.
 - Variables (Settings &rarr; Secrets and variables &rarr; Actions &rarr;
   Variables, not secrets — these end up in the public client bundle):
-  `VITE_PB_URL`, `VITE_ATLAS_MEDIA_URL`, `VITE_VAPID_PUBLIC_KEY`, `VITE_POSTHOG_KEY`.
+  `VITE_ATLAS_MEDIA_URL`, `VITE_VAPID_PUBLIC_KEY`, `VITE_POSTHOG_KEY`.
   `VITE_POSTHOG_HOST` is optional — leave it unset to use the first-party
   `/uplink` proxy (above).
 - Optional repository/environment secrets for server-side analytics tooling:
