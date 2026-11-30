@@ -4,6 +4,7 @@ import { fetchViewingForecast, type ViewingForecast } from '../lib/weather'
 import { tonightRatingLabel, tonightRatingScore } from '../lib/tonightScore'
 import { matchesEquipment, type Equipment } from '../lib/feedEquipment'
 import type { CurrentLocation } from '../lib/currentLocation'
+import { PhotoPlanner } from './PhotoPlanner'
 
 export function FeedBriefing({ city, equipment, catalogueKey }: { city: CurrentLocation; equipment: Equipment; catalogueKey: string }) {
   const [plan, setPlan] = useState<TonightPlan | null>(null)
@@ -37,6 +38,7 @@ export function FeedBriefing({ city, equipment, catalogueKey }: { city: CurrentL
     </div>
     <section className="forecast-section" aria-label="Seven-night forecast"><div className="briefing-heading"><h3>Night forecast</h3><small>Cloud / rain</small></div>{forecast?.days.length ? <div className="forecast-strip">{forecast.days.map(day => <div className="forecast-day" key={day.date}><time dateTime={day.date}>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</time><span className="weather-symbol" aria-hidden="true">{day.cloudCoverPct < 30 ? '☾' : day.cloudCoverPct < 70 ? '◐' : '☁'}</span><strong>{Math.round(day.cloudCoverPct)}%</strong><span className="cloud-track"><i style={{ width: `${Math.max(0, Math.min(100, day.cloudCoverPct))}%` }} /></span><small>{Math.round(day.precipitationChancePct)}% rain</small></div>)}</div> : <p className="data-note" role="status">{loading ? 'Fetching the night forecast…' : 'Open-Meteo is unavailable. Forecast values are not estimated.'}</p>}</section>
     <section className="tonight-targets" aria-label="Targets tonight"><div className="briefing-heading"><h3>Worth looking for</h3><small>{equipment === 'eye' ? 'Naked eye' : equipment === 'binoculars' ? 'Binoculars' : 'Telescope'}</small></div><div className="target-grid">{targets.map(target => <article className="target-card" key={target.eventId}><span className="data-label">{target.kind.replaceAll('_', ' ')}</span><h4>{target.title}</h4><dl><div><dt>Best time</dt><dd>{clock(target.bestTime)}</dd></div><div><dt>Direction</dt><dd>{target.direction?.compassLabel ?? 'All sky'}</dd></div><div><dt>Altitude</dt><dd>{target.direction ? `${Math.round(target.direction.altitudeDeg)}°` : '—'}</dd></div></dl><small>{target.difficulty}</small></article>)}</div>{!loading && targets.length === 0 && <p className="data-note">No recommended targets for this equipment tonight.</p>}</section>
+    {plan && <PhotoPlanner city={city} plan={plan} />}
     <p className="source-credit">Weather: Open-Meteo · Moon, darkness and positions: Astronomy Engine · Targets: Atlas sky catalogue</p>
   </section>
 }
