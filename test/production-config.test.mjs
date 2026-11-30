@@ -23,7 +23,8 @@ const REQUIRED_BUILD_VARS = [
 ]
 
 test('the deploying build receives every runtime service URL', () => {
-  for (const name of REQUIRED_BUILD_VARS) {
+  assert.match(productionBuild, /VITE_PB_URL:\s*https:\/\/signal-k-pocketbase\.fly\.dev/)
+  for (const name of REQUIRED_BUILD_VARS.filter((name) => name !== 'VITE_PB_URL')) {
     assert.match(
       productionBuild,
       new RegExp(`${name}:\\s*\\$\\{\\{\\s*vars\\.${name}\\s*\\}\\}`),

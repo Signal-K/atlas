@@ -4,7 +4,7 @@
 //
 // Production is never localhost: VITE_PB_URL is inlined by Vite at build
 // time, and the deployed build takes it from .env.production /
-// vars.VITE_PB_URL (https://signal-k-starsailors.fly.dev). This default is
+// vars.VITE_PB_URL (https://signal-k-pocketbase.fly.dev). This default is
 // purely the local-dev one.
 //
 // 8094 is not arbitrary and not stale -- it is what atlas/docker-compose.yml

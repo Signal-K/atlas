@@ -49,7 +49,7 @@ Atlas is one Vite + React 19 + TypeScript app, installable as a PWA. There is no
 | Domain logic | `src/lib/` | Check-ins, trips, streaks, sync, analytics, camera recipes, guides. |
 | Screens | `src/pages/`, `src/components/`, `src/views/` | Current product is the pages. Several `src/views/` screens are leftover and not mounted. |
 | Local data | `src/lib/db.ts` | Dexie database `atlas`. Writes land here first. |
-| Remote data | `src/lib/pocketbase.ts`, `src/lib/sync.ts` | PocketBase JS SDK. Production API is the shared Star Sailors instance `https://signal-k-starsailors.fly.dev`. |
+| Remote data | `src/lib/pocketbase.ts`, `src/lib/sync.ts` | PocketBase JS SDK. Production API is the shared Star Sailors instance `https://signal-k-pocketbase.fly.dev`. |
 | Auth | `src/components/AuthForm.tsx`, `pocketbase/pb_hooks/clerk-exchange.pb.js` | Clerk widget, then `POST /auth/clerk-exchange`, which becomes a PocketBase `users` session. Identity is the Star Sailors user. Clerk is the login provider. |
 | Billing | `src/lib/entitlement.ts`, `src/lib/pocketbase.ts` | Sky Pass is a Polar one-time purchase, served by a separate atlas-billing service. The fallback product belongs to the Polar org "Landnam Ventures". |
 | Photos | `workers/atlas-media/src/index.ts`, `src/lib/atlasMedia.ts` | Cloudflare Worker plus R2. PocketBase keeps ownership and metadata. |
