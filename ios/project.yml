@@ -21,7 +21,6 @@ targets:
       path: App/Info.plist
       properties:
         AtlasPBURL: $(ATLAS_PB_URL)
-        AtlasBillingURL: $(ATLAS_BILLING_URL)
         AtlasMediaURL: $(ATLAS_MEDIA_URL)
         AtlasPrivacyURL: https://youratlas.cc/privacy
         # Empty disables analytics. Set ATLAS_POSTHOG_KEY per build (the public project key, as the web's VITE_POSTHOG_KEY).
@@ -63,9 +62,6 @@ targets:
         # Local Atlas PocketBase (`make pb` in the repo root -> :8094, matching .env VITE_PB_URL).
         # :8090 is a different project's server. Override per build config.
         ATLAS_PB_URL: "http://127.0.0.1:8094"
-        # Local atlas-billing (the web app's VITE_ATLAS_BILLING_URL default). Production builds must point at
-        # https://signal-k-atlas-billing.fly.dev, which is where purchases are verified.
-        ATLAS_BILLING_URL: "http://127.0.0.1:8093"
         # Optional atlas-media worker URL. Leave blank to fall back to PocketBase file uploads.
         ATLAS_MEDIA_URL: ""
         # PostHog: leave the key empty locally. Release builds should pass ATLAS_POSTHOG_KEY on the command line / in CI.
@@ -76,7 +72,6 @@ targets:
         Release:
           APS_ENVIRONMENT: production
           ATLAS_PB_URL: "https://signal-k-pocketbase.fly.dev"
-          ATLAS_BILLING_URL: "https://signal-k-atlas-billing.fly.dev"
           # Public, write-only PostHog project token (US Cloud, project 199773), the same kind of key the web ships.
           # Debug builds keep it empty so local runs don't send events. Never put the personal API key (phx_) here.
           ATLAS_POSTHOG_KEY: "phc_65umDftbbTkrm1V6azue6OeU4u5c8iJcaHm4JtJ95di"

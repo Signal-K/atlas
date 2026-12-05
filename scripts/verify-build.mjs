@@ -3,11 +3,6 @@
 // Two production incidents motivated this, and both were invisible to the
 // existing test suite because the suite only ever checked source files:
 //
-//   ASV-42  deploy.yml never passed VITE_ATLAS_BILLING_URL, so the bundle
-//           fell back to src/lib/pocketbase.ts's dev default and production
-//           shipped a Sky Pass button that POSTed to http://127.0.0.1:8093 on
-//           the visitor's own machine. Checkout had been dead for weeks.
-//
 //   ASV-43  ASV-30 added a first-party PostHog proxy at /uplink, but the
 //           pre-existing VITE_POSTHOG_HOST repo variable overrode it, so the
 //           proxy shipped and was never used. test/uplink-proxy.test.mjs
@@ -64,7 +59,7 @@ for (const [file, contents] of sources) {
   if (!match) continue
   failures.push(
     `${file} references ${match[0]}. A VITE_* service URL is missing from the build environment, so the ` +
-      `bundle fell back to a development default. Check VITE_ATLAS_BILLING_URL and VITE_PB_URL are set as ` +
+      `bundle fell back to a development default. Check VITE_PB_URL is set as ` +
       `GitHub Actions variables and passed in .github/workflows/deploy.yml.`,
   )
 }

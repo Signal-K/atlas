@@ -2,8 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AtlasBillingURL</key>
-	<string>$(ATLAS_BILLING_URL)</string>
 	<key>AtlasPBURL</key>
 	<string>$(ATLAS_PB_URL)</string>
 	<key>AtlasMediaURL</key>

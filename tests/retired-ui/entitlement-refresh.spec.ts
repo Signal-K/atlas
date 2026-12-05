@@ -3,7 +3,7 @@ import { ONBOARDING_VERSION } from '../src/lib/onboarding'
 import { resolvePbUrl } from './support/pbUrl'
 
 const PB_URL = resolvePbUrl()
-const BILLING_URL = process.env.VITE_ATLAS_BILLING_URL || 'http://127.0.0.1:8093'
+const BILLING_URL = process.env.VITE_PB_URL || 'http://127.0.0.1:8094'
 const APP_URL = `http://localhost:${process.env.PLAYWRIGHT_PORT || '5173'}`
 const E2E_TOKEN = makeAuthToken()
 
@@ -103,7 +103,7 @@ test('trusts a paid reconciliation result when auth-refresh returns a stale enti
   await expect(page.locator('.settings-status--pill', { hasText: 'Sky Pass active' })).toBeVisible()
 })
 
-test('a routine free session refreshes PocketBase without calling atlas-billing', async ({ page }) => {
+test('a routine free session refreshes PocketBase without calling the billing route', async ({ page }) => {
   await seedSignedInUser(page, false)
   let billingRequests = 0
 

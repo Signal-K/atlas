@@ -3,7 +3,7 @@ import Foundation
 import StoreKit
 
 /// StoreKit 2 behind `SkyPassProvider`. Every transaction handed on has passed StoreKit's own
-/// on-device verification; atlas-billing then re-verifies the signed JWS against Apple's chain.
+/// on-device verification; shared PocketBase then re-verifies the signed JWS against Apple's chain.
 struct StoreKitProvider: SkyPassProvider {
     enum StoreError: Error { case unavailable, unverified }
 

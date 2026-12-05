@@ -7,11 +7,9 @@ enum Config {
         return URL(string: raw ?? "") ?? URL(string: "http://127.0.0.1:8094")!
     }
 
-    /// atlas-billing base URL from Info.plist `AtlasBillingURL` (ATLAS_BILLING_URL in project.yml).
-    /// This is where purchases are verified; it is the same service the web checkout uses.
+    /// Billing routes are served by the shared PocketBase instance.
     static var billingURL: URL {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "AtlasBillingURL") as? String
-        return URL(string: raw ?? "") ?? URL(string: "http://127.0.0.1:8093")!
+        pocketBaseURL
     }
 
     /// Atlas media worker URL from Info.plist `AtlasMediaURL` (`ATLAS_MEDIA_URL` in project.yml).

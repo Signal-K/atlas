@@ -53,7 +53,7 @@ private func signed(_ jws: String = "jws", user: String? = "abc123def456ghi", fi
 
     // MARK: Core
 
-    /// atlas-billing derives the same value; its test pins the identical vector.
+    /// The shared backend derives the same value; its tests pin the identical vector.
     func testAccountTokenMatchesTheServerVector() {
         let token = SkyPass.accountToken(forUserID: "abc123def456ghi")
         XCTAssertEqual(token.uuidString.lowercased(), "10af821b-3d3a-5f86-8aeb-6c1715a78e21")
