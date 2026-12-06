@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode, t
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Starfield } from './components/mobile/Starfield'
 const FeedBriefing = lazy(() => import('./components/FeedBriefing').then(module => ({ default: module.FeedBriefing })))
+const DeepSkyTonightCard = lazy(() => import('./components/DeepSkyTonightCard').then(module => ({ default: module.DeepSkyTonightCard })))
 import { matchesEquipment, type Equipment } from './lib/feedEquipment'
 const SkillsTree = lazy(() => import('./components/SkillsTree').then(module => ({ default: module.SkillsTree })))
 const ObservationHistory = lazy(() => import('./components/ObservationHistory').then(module => ({ default: module.ObservationHistory })))
@@ -240,6 +241,7 @@ function Workspace() {
         <div className="equipment-filter" role="group" aria-label="Viewing equipment">{(['eye', 'binoculars', 'telescope'] as const).map(value => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => { trackEvent('Equipment filter changed', { equipment: value }); setEquipment(value); localStorage.setItem('atlas-feed-equipment', value); setWorkspaceValue(scopeId, 'preference:equipment', value) }}>{value === 'eye' ? 'Naked eye' : value === 'binoculars' ? 'Binoculars' : 'Telescope'}</button>)}</div>
         {view === 'feed' && <DailyFocus city={city} equipment={equipment} />}
         {view === 'feed' && <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />}
+        {view === 'feed' && <DeepSkyTonightCard lat={city.lat} lon={city.lon} timeZone={city.timeZone} />}
         <h2 className="upcoming-heading">{view === 'calendar' ? 'Saved nights' : 'Coming up'}</h2>
         <div className="document-filter">{view === 'calendar' ? <><button type="button" aria-pressed={calendarScope === 'saved'} onClick={() => setCalendarScope('saved')}>Saved events</button><button type="button" aria-pressed={calendarScope === 'all'} onClick={() => setCalendarScope('all')}>All events</button></> : <button type="button" onClick={() => navigate('/app/events')}>{category ? 'All collections' : 'Collections'} <span aria-hidden="true">⌄</span></button>}</div>
         {loading && <p className="empty-state" role="status">Loading your sky…</p>}

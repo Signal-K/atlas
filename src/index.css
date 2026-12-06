@@ -213,6 +213,18 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 
 /* Backdated Journal capture restored from the previously shipped KES-446 flow. */
 .journal-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.deep-sky-card { margin: 1rem 0 2rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid color-mix(in srgb, var(--ink, #eee) 16%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--surface, #171720) 94%, transparent); }
+.deep-sky-title { margin: .35rem 0 .4rem; font-size: clamp(1.25rem, 2.6vw, 1.7rem); }
+.deep-sky-summary { color: var(--muted, #aaa); }
+.deep-sky-list { display: grid; gap: 0; padding: 0; margin: 1rem 0 0; list-style: none; }
+.deep-sky-pick { padding: 1rem 0; border-top: 1px solid color-mix(in srgb, var(--ink, #eee) 12%, transparent); }
+.deep-sky-pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.deep-sky-pick-name { font-weight: 700; }
+.deep-sky-pick-class, .deep-sky-foot { color: var(--muted, #aaa); font-size: .85rem; }
+.deep-sky-pick-when, .deep-sky-pick-how, .deep-sky-pick-moon { margin: .35rem 0 0; color: var(--muted, #aaa); line-height: 1.5; }
+.deep-sky-pick-how { color: var(--ink, #eee); }
+.deep-sky-pick-moon { font-size: .85rem; }
+.deep-sky-foot { padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--ink, #eee) 12%, transparent); }
 .az-sheet-backdrop { position:fixed; inset:0; z-index:20; background:#0009; backdrop-filter:blur(3px); }
 .az-sheet { position:fixed; z-index:21; inset:auto 0 0; width:min(720px,100%); max-height:min(88dvh,900px); margin:0 auto; overflow:auto; padding:0 22px max(24px,env(safe-area-inset-bottom)); color:#ededed; background:#151515; border:1px solid #ffffff20; border-bottom:0; border-radius:18px 18px 0 0; box-shadow:0 -16px 60px #0008; }
 .az-sheet-header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 0 14px; margin-bottom:16px; background:#151515; border-bottom:1px solid #ffffff18; z-index:1; }
