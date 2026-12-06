@@ -46,9 +46,9 @@ public enum SkyPass {
 
     /// The `appAccountToken` attached to every purchase for an Atlas user. Derived (not stored) as
     /// SHA-256("atlas-user:" + userID), first 16 bytes, shaped like a v5 UUID, so the app, the
-    /// App Store and the shared backend (which derives the same value) agree without a lookup table, and
+    /// App Store and atlas-billing (which derives the same value) agree without a lookup table, and
     /// a signed transaction copied to another account fails the ownership check.
-    /// Mirrored in the shared backend Apple verifier; both pin the same test vector.
+    /// Mirrored in atlas-billing/internal/extensions/apple.go; both pin the same test vector.
     public static func accountToken(forUserID userID: String) -> UUID {
         var bytes = Array(SHA256.hash(data: Data("atlas-user:\(userID)".utf8)).prefix(16))
         bytes[6] = bytes[6] & 0x0F | 0x50

@@ -7,7 +7,7 @@ public enum SkyPassBackendError: Error, Equatable, Sendable {
     case failed(status: Int?)
 }
 
-/// Hands a StoreKit signed transaction to shared PocketBase, which verifies it against Apple's
+/// Hands a StoreKit signed transaction to atlas-billing, which verifies it against Apple's
 /// certificate chain and flips `entitled` on the shared Atlas account.
 public protocol SkyPassBackend: Sendable {
     /// Returns whether the account is now entitled.
@@ -27,7 +27,7 @@ public struct LiveSkyPassBackend: SkyPassBackend {
         var req = URLRequest(url: baseURL.appendingPathComponent("entitlement/apple/verify"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // PocketBase auth routes require the "Bearer " scheme.
+        // atlas-billing, unlike PocketBase itself, requires the "Bearer " scheme.
         req.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")
         req.httpBody = try JSONEncoder().encode(["signedTransaction": signedTransaction])
         return req

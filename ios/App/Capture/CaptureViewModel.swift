@@ -47,10 +47,7 @@ final class CaptureViewModel: ObservableObject {
         let prepared = optimizedJPEG(from: image)
         preparedJPEGData = prepared ?? originalData
 
-        // The renderer strips EXIF from the optimized upload. Read the source
-        // asset first so its capture time, GPS and camera fields survive.
-        if let metadataData = originalData ?? preparedJPEGData {
-            let parsed = PhotoEXIFParser.extract(from: metadataData)
+        if let parsed = preparedJPEGData.map(PhotoEXIFParser.extract(from:)) {
             exif = parsed
             if let date = parsed.dateTaken { manualDate = date }
             if let lat = parsed.latitude { manualLatitude = String(format: "%.6f", lat) }
@@ -93,6 +90,10 @@ final class CaptureViewModel: ObservableObject {
             return
         }
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedNote.isEmpty else {
+            uploadError = "Add a short session note."
+            return
+        }
         isBusy = true
         uploadError = nil
         let conditionSummary = attachPhotoIDResult ? photoIDResult?.summary : nil

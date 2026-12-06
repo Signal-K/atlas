@@ -211,7 +211,7 @@ struct CaptureView: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
                 .accessibilityLabel("Target name")
-            TextField("Session note (optional)", text: $model.note, axis: .vertical)
+            TextField("Session note", text: $model.note, axis: .vertical)
                 .lineLimit(3...6)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
