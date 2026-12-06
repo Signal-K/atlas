@@ -5,16 +5,9 @@ export const pocketBaseUrl = import.meta.env.VITE_PB_URL ?? 'http://127.0.0.1:80
 
 export const pb = new PocketBase(pocketBaseUrl)
 
-// Atlas's Polar billing routes (checkout, entitlement refresh) were
-// extracted out of the shared backend into their own service -- see
-// documentation/star-sailors-platform/08-backend-consolidation-audit.md,
-// item 3 -- so a Polar outage or bug no longer shares a failure domain
-// with shared identity. That service has no local `users` collection of
-// its own, so it can't be called through `pb.send` (which expects a
-// PocketBase-shaped auth flow against this same instance); it verifies the
-// caller's bearer token against the shared backend instead. This just
-// forwards the same token this app already holds.
-export const atlasBillingUrl = import.meta.env.VITE_ATLAS_BILLING_URL ?? 'http://127.0.0.1:8093'
+// Sky Pass checkout and entitlement routes are served by the same PocketBase
+// instance that authenticates this app's user.
+export const atlasBillingUrl = pocketBaseUrl
 
 export async function atlasBillingFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${atlasBillingUrl}${path}`, {
@@ -25,7 +18,7 @@ export async function atlasBillingFetch<T>(path: string, init?: RequestInit): Pr
     },
   })
   if (!response.ok) {
-    throw new Error(`atlas-billing request to ${path} failed: ${response.status}`)
+    throw new Error(`billing request to ${path} failed: ${response.status}`)
   }
   return response.json() as Promise<T>
 }

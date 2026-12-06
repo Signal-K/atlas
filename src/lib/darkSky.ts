@@ -8,7 +8,7 @@
 // for a live light-pollution service in this project yet (e.g. a
 // lightpollutionmap.info API key) -- swap `DARK_SKY_SITES` for a live fetch
 // once one is chosen, without changing the ranking/routing logic below.
-import { CITIES, haversineKm } from './cities'
+import { CITIES, haversineKm } from './cities.ts'
 
 export interface DarkSkySite {
   id: string

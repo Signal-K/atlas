@@ -75,6 +75,7 @@ export interface KindMeta {
   phoneFriendly: boolean
   nakedEyeVisible: boolean
   binocularFriendly?: boolean
+  telescopeFriendly?: boolean
   reason: string
 }
 
@@ -131,6 +132,7 @@ const KIND_META: Record<string, KindMeta> = {
     phoneFriendly: false,
     nakedEyeVisible: false,
     binocularFriendly: true,
+    telescopeFriendly: true,
     reason: 'Faint — a clear, dark, moonless night matters, and binoculars or a scope usually reveal far more than a phone can.',
   },
   telescope_target: {
@@ -139,6 +141,7 @@ const KIND_META: Record<string, KindMeta> = {
     phoneFriendly: false,
     nakedEyeVisible: false,
     binocularFriendly: false,
+    telescopeFriendly: true,
     reason: 'A telescope target selected for its altitude from your location tonight.',
   },
   bright_star: {
@@ -168,6 +171,7 @@ const KIND_META: Record<string, KindMeta> = {
     difficulty: 'hard',
     phoneFriendly: false,
     nakedEyeVisible: false,
+    telescopeFriendly: true,
     reason: 'Most comets need binoculars or a small scope — only rare, exceptionally bright ones are naked-eye visible.',
   },
   asteroid_approach: {
@@ -175,6 +179,7 @@ const KIND_META: Record<string, KindMeta> = {
     difficulty: 'hard',
     phoneFriendly: false,
     nakedEyeVisible: false,
+    telescopeFriendly: true,
     reason: 'Too faint for the naked eye or a phone — this one needs a tracked telescope exposure to actually image.',
   },
   fireball: {

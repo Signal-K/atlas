@@ -1,8 +1,8 @@
 // Shared clock for list rows and the event detail page.
 //
-// Most showers are stored as a wide UTC window whose catalogue peak is 18h
-// after starts_at. The Orionids are the exception: the stored window is the
-// whole activity (19 Oct–8 Nov 2026), while the peak night stays 21–22 Oct.
+// Showers are stored as a wide UTC window around the event. The Orionids are
+// the exception: the stored window is their whole activity, while the peak
+// remains computed from the same IMO solar-longitude rule as every shower.
 // With coordinates, the display instant is the first dark, radiant-up moment
 // after moonset on that peak night. Without coordinates, other showers stay
 // at 02:00 local on the catalogue peak's UTC date, and the Orionids use
@@ -11,18 +11,17 @@
 // zone and append the abbreviation.
 
 import { meteorMoonFreeInstant } from './eventVisibility.mjs'
+import { meteorPeakForYear, SHOWER_PEAKS } from './eventSources/showerPeaks.mjs'
 
-export const METEOR_PEAK_OFFSET_MS = 18 * 3_600_000
+export const METEOR_PEAK_OFFSET_MS = 42 * 3_600_000
 
 export function meteorPeakInstant(startsAtIso, target) {
-  if (target === 'orionids') {
-    const start = new Date(startsAtIso)
-    // activeStart is 19 Oct of the peak year, so the UTC year of starts_at is
-    // the year of the 21 Oct 04:00 UTC catalogue peak. Do not use start+18h
-    // or the long activity window moves the peak to 19 Oct.
-    return new Date(Date.UTC(start.getUTCFullYear(), 9, 21, 4, 0, 0))
-  }
-  return new Date(new Date(startsAtIso).getTime() + METEOR_PEAK_OFFSET_MS)
+  const startsAt = new Date(startsAtIso)
+  if (!Number.isFinite(startsAt.getTime())) return startsAt
+  if (!SHOWER_PEAKS[target]) return new Date(startsAt.getTime() + METEOR_PEAK_OFFSET_MS)
+  // Resolve from the year instead of trusting stored starts_at: existing
+  // PocketBase rows retain the old fixed-date window until the next ingest.
+  return meteorPeakForYear(target, startsAt.getUTCFullYear())
 }
 
 function partsAt(date, timeZone) {
@@ -72,11 +71,10 @@ export function meteorBestViewingInstant(startsAtIso, timeZone, coords, target) 
   }
   if (!timeZone) return peak
   try {
-    // Orionids: 02:00 local on the morning after the catalogue peak UTC date
-    // (22 Oct), which is the practical stand-in for "after moonset". Other
-    // showers keep 02:00 on the peak's own UTC date.
-    const day = target === 'orionids' ? peak.getUTCDate() + 1 : peak.getUTCDate()
-    const morning = new Date(Date.UTC(peak.getUTCFullYear(), peak.getUTCMonth(), day))
+    // Use 02:00 local after midnight on the peak night as a location-free
+    // suggestion; this keeps the Orionids on the practical 21–22 Oct night.
+    const dayOffset = target === 'orionids' ? 1 : 0
+    const morning = new Date(Date.UTC(peak.getUTCFullYear(), peak.getUTCMonth(), peak.getUTCDate() + dayOffset))
     return zonedWallTimeToUtc(morning.getUTCFullYear(), morning.getUTCMonth() + 1, morning.getUTCDate(), 2, 0, timeZone)
   } catch {
     return peak

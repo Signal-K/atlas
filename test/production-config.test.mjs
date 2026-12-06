@@ -16,7 +16,6 @@ const productionBuild = deploy.slice(deploy.indexOf('- run: npm run build'), dep
 // production. Each of these must be handed to the build that deploys.
 const REQUIRED_BUILD_VARS = [
   'VITE_PB_URL',
-  'VITE_ATLAS_BILLING_URL',
   'VITE_POLAR_CHECKOUT_URL',
   'VITE_CLERK_PUBLISHABLE_KEY',
   'VITE_POSTHOG_KEY',
