@@ -5,6 +5,7 @@ import {
   eventDisplayInstant,
   formatZonedDate,
   formatZonedTime,
+  meteorPeakInstant,
   meteorBestViewingInstant,
 } from '../src/lib/eventTiming.mjs'
 
@@ -72,14 +73,14 @@ test('Orionids best viewing is after moonset on the night of 21–22 Oct, not 02
   assert.ok(shown.getTime() < Date.parse('2026-10-22T01:32:00.000Z'))
 })
 
-test('other showers still use 02:00 on the catalogue peak date when no coordinates are passed', async () => {
+test('a stale Perseids row is normalized to the computed peak year before suggesting a local time', async () => {
   const events = await fetchMeteorShowerEvents({ now: new Date('2026-08-01T00:00:00.000Z'), windowDays: 20 })
   const perseids = events.find((event) => event.target === 'perseids')
   assert.ok(perseids)
   const best = meteorBestViewingInstant(perseids.starts_at, 'America/Chicago', undefined, 'perseids')
   const parts = zonedParts(best, 'America/Chicago')
   assert.equal(parts.month, 8)
-  assert.equal(parts.day, 12)
+  assert.equal(parts.day, 13)
   assert.equal(parts.hour, 2)
   assert.equal(parts.minute, 0)
 })
@@ -99,12 +100,14 @@ test('a late-evening full Moon keeps the same calendar day on the list and the d
   assert.match(time, /CDT/)
 })
 
-test('Leonids and Geminids catalogue windows stay the short peak, separate from the campaign presets', async () => {
+test('Leonids and Geminids use symmetric 42-hour windows around computed peaks', async () => {
   const events = await fetchMeteorShowerEvents({ now: new Date('2026-11-01T00:00:00.000Z'), windowDays: 60 })
   const leonids = events.find((event) => event.target === 'leonids')
   const geminids = events.find((event) => event.target === 'geminids')
-  assert.equal(leonids.starts_at, '2026-11-16T10:00:00.000Z')
-  assert.equal(leonids.ends_at, '2026-11-18T22:00:00.000Z')
-  assert.equal(geminids.starts_at, '2026-12-13T10:00:00.000Z')
-  assert.equal(geminids.ends_at, '2026-12-15T22:00:00.000Z')
+  for (const event of [leonids, geminids]) {
+    const peak = meteorPeakInstant(event.starts_at, event.target).getTime()
+    assert.equal(new Date(event.starts_at).getTime(), peak - 42 * 3_600_000)
+    assert.equal(new Date(event.ends_at).getTime(), peak + 42 * 3_600_000)
+  }
+  assert.equal(meteorPeakInstant(leonids.starts_at, 'leonids').toISOString(), '2026-11-17T23:31:13.923Z')
 })

@@ -9,6 +9,8 @@ const METEOR_RADIANTS = {
   eta_aquariids: [22.53, -1],
   perseids: [3.2, 58],
   orionids: [6.33, 16],
+  southern_taurids: [3.47, 15],
+  northern_taurids: [3.87, 22],
   leonids: [10.13, 22],
   geminids: [7.47, 33],
   ursids: [14.45, 76],

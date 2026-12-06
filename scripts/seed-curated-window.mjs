@@ -17,7 +17,7 @@ import { fetchEvents as fetchEclipseEvents } from '../src/lib/eventSources/eclip
 import { fetchEvents as fetchPlanetEvents } from '../src/lib/eventSources/planets.mjs'
 import { fetchEvents as fetchConjunctionEvents } from '../src/lib/eventSources/conjunctions.mjs'
 import { fetchEvents as fetchAsteroidApproachEvents } from './sources/asteroid-approaches.mjs'
-import { canonicalKey, dateKeyOf as dateKey, isInCuratedWindow } from '../src/lib/eventSources/canonical.mjs'
+import { canonicalKey, isInCuratedWindow } from '../src/lib/eventSources/canonical.mjs'
 
 // Re-exported so existing callers and tests keep importing them from here.
 export { canonicalKey, isInCuratedWindow }
@@ -67,18 +67,22 @@ export async function buildCuratedWindow({ now = new Date(), windowDays = CURATE
   return { events: [...byKey.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), sourceFailures }
 }
 
-async function upsertCanonical(pb, event) {
+export async function upsertCanonical(pb, event) {
   const key = canonicalKey(event)
   const filter = `kind = "${escapeFilter(event.kind)}" && target = "${escapeFilter(event.target)}"`
   const matches = await pb.collection('sky_events').getFullList({ filter, sort: '+starts_at' })
-  const sameEvent = matches.filter((record) => dateKey(record.starts_at) === dateKey(event.starts_at))
+  const newStart = new Date(event.starts_at).getTime()
+  const sameEvent = matches
+    .map((record) => ({ record, distance: Math.abs(new Date(record.starts_at).getTime() - newStart) }))
+    .filter(({ distance }) => distance <= 2 * 86_400_000)
+    .sort((a, b) => a.distance - b.distance)
   if (sameEvent.length === 0) {
     await pb.collection('sky_events').create(event)
     return { key, action: 'created', duplicatesRemoved: 0 }
   }
 
-  await pb.collection('sky_events').update(sameEvent[0].id, event)
-  for (const duplicate of sameEvent.slice(1)) await pb.collection('sky_events').delete(duplicate.id)
+  await pb.collection('sky_events').update(sameEvent[0].record.id, event)
+  for (const duplicate of sameEvent.slice(1)) await pb.collection('sky_events').delete(duplicate.record.id)
   return { key, action: 'updated', duplicatesRemoved: Math.max(0, sameEvent.length - 1) }
 }
 

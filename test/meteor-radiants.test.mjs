@@ -17,7 +17,7 @@ const radiantKeys = [...radiantBlock.matchAll(/^\s+(\w+):\s*\[/gm)].map(([, key]
 
 // A window wide enough to include every annual shower: the generator emits one
 // event per shower per year it overlaps, so two calendar years of coverage
-// guarantees all eight appear regardless of where in the year `now` falls.
+// guarantees all ten appear regardless of where in the year `now` falls.
 const NOW = new Date('2026-01-01T00:00:00.000Z')
 const WINDOW_DAYS = 800
 
@@ -30,7 +30,7 @@ test('every shower the generator emits has a radiant in eventVisibility', async 
   const events = await fetchEvents({ now: NOW, windowDays: WINDOW_DAYS })
   const targets = [...new Set(events.map((event) => event.target))].sort()
 
-  assert.equal(targets.length, 8, `expected 8 distinct showers in the window, got ${targets.length}: ${targets.join(', ')}`)
+  assert.equal(targets.length, 10, `expected 10 distinct showers in the window, got ${targets.length}: ${targets.join(', ')}`)
   assert.deepEqual(targets, radiantKeys)
 })
 

@@ -34,7 +34,7 @@ const activity = orionidsActivity(2026)
 test('the Orionids gold window runs from 19 Oct through 8 Nov, peak 21 Oct', () => {
   assert.equal(activity.startsAt, '2026-10-19T00:00:00.000Z')
   assert.equal(activity.endsAt, '2026-11-08T23:59:59.000Z')
-  assert.equal(activity.peakAt, '2026-10-21T04:00:00.000Z')
+  assert.equal(activity.peakAt, '2026-10-21T18:08:52.727Z')
   assert.equal(orionidsPhase(new Date('2026-10-18T12:00:00.000Z'), 'Europe/Tallinn', activity), 'before')
   assert.equal(orionidsPhase(new Date('2026-10-19T12:00:00.000Z'), 'America/Chicago', activity), 'during')
   assert.equal(orionidsPhase(new Date('2026-11-08T08:00:00.000Z'), 'Pacific/Auckland', activity), 'during')
