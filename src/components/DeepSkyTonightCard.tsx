@@ -9,6 +9,7 @@ import {
   type DeepSkyGear,
 } from '../lib/deepSkyTonight'
 import { getEquipmentChoice } from '../lib/firstPlanJourney'
+import { newsletterSignalProperties } from '../lib/newsletterSignals'
 
 export interface DeepSkyTonightCardProps {
   lat: number
@@ -54,10 +55,12 @@ export function DeepSkyTonightCard({ lat, lon, timeZone, now }: DeepSkyTonightCa
     setGear(next)
     storeGear(next)
     trackEvent('Changed deep sky gear', { gear: next })
+    const newsletterSignal = newsletterSignalProperties('deep_sky', 'planner_selected', 'deep-sky-tonight')
+    if (newsletterSignal) trackEvent('Newsletter content signal', { ...newsletterSignal, equipment: next })
   }
 
   return (
-    <section className="deep-sky-card az-card" aria-label="Deep sky tonight">
+    <section className="deep-sky-card az-card" aria-label="Deep sky tonight" data-component="deep-sky-tonight">
       <div className="az-card-body">
         <span className="az-kicker">Deep sky tonight</span>
         <h2 className="deep-sky-title">{TITLES[gear]}</h2>

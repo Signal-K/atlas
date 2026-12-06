@@ -225,6 +225,37 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .deep-sky-pick-how { color: var(--ink, #eee); }
 .deep-sky-pick-moon { font-size: .85rem; }
 .deep-sky-foot { padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--ink, #eee) 12%, transparent); }
+.sky-navigation-guide { margin: 1rem 0; padding: 1rem; border: 1px solid #ffffff20; border-radius: 12px; color: var(--ink, #eee); }
+.sky-navigation-guide > summary { cursor: pointer; font-weight: 650; }
+.sky-navigation-guide > p, .sky-navigation-diagram figcaption { max-width: 68ch; color: var(--muted, #aaa); line-height: 1.55; }
+.sky-navigation-diagram { max-width: 440px; margin: 1rem auto; color: #c9bafc; }
+.sky-navigation-diagram svg { width: 100%; height: auto; overflow: visible; }
+.sky-navigation-diagram text { fill: currentColor; font: 12px system-ui, sans-serif; }
+.sky-navigation-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem 1rem; margin: 1rem 0 0; }
+.sky-navigation-terms dt { font-weight: 650; }
+.sky-navigation-terms dd { margin: .2rem 0 0; color: var(--muted, #aaa); font-size: .9rem; line-height: 1.45; }
+.trip-suggestions { margin: 1.5rem 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #ffffff20; border-radius: 14px; }
+.trip-suggestions > p { max-width: 75ch; line-height: 1.55; }
+.trip-suggestion-list { display: grid; gap: .5rem; margin: 1rem 0; }
+.trip-suggestion { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 1rem; border: 1px solid #ffffff24; border-radius: 10px; text-align: left; color: inherit; background: #ffffff06; cursor: pointer; }
+.trip-suggestion.is-selected { border-color: #b8adf6; background: #b8adf610; }
+.trip-suggestion > span:first-child { display: grid; gap: .25rem; }
+.trip-suggestion small { color: var(--muted, #aaa); }
+.trip-suggestion > span:last-child { white-space: nowrap; color: var(--muted, #aaa); font-size: .9rem; }
+.trip-plan-controls { display: grid; gap: .8rem; padding-top: 1rem; border-top: 1px solid #ffffff20; }
+.trip-plan-controls dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; margin: 0; }
+.trip-plan-controls dt { color: var(--muted, #aaa); font-size: .85rem; }
+.trip-plan-controls dd { margin: .2rem 0 0; }
+.trip-date-fields { display: flex; flex-wrap: wrap; gap: .8rem; }
+.trip-date-fields label { display: grid; gap: .35rem; color: var(--muted, #aaa); font-size: .9rem; }
+.trip-date-fields input { min-height: 42px; padding: .5rem .65rem; border: 1px solid #ffffff24; border-radius: 8px; color: inherit; background: #101018; }
+.component-workbench { display: grid; gap: 1rem; }
+.component-workbench > p { max-width: 75ch; color: var(--muted, #aaa); line-height: 1.55; }
+.component-workbench-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 1rem; border: 1px solid #ffffff20; border-radius: 10px; }
+.component-workbench-controls legend { padding: 0 .4rem; font-weight: 650; }
+.component-workbench-controls label { display: flex; align-items: center; gap: .5rem; }
+.component-preview { min-width: 0; padding: 1rem; border: 1px dashed #ffffff38; border-radius: 12px; }
+.component-preview > h2 { margin: 0 0 .75rem; font-size: 1rem; color: var(--muted, #aaa); }
 .az-sheet-backdrop { position:fixed; inset:0; z-index:20; background:#0009; backdrop-filter:blur(3px); }
 .az-sheet { position:fixed; z-index:21; inset:auto 0 0; width:min(720px,100%); max-height:min(88dvh,900px); margin:0 auto; overflow:auto; padding:0 22px max(24px,env(safe-area-inset-bottom)); color:#ededed; background:#151515; border:1px solid #ffffff20; border-bottom:0; border-radius:18px 18px 0 0; box-shadow:0 -16px 60px #0008; }
 .az-sheet-header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 0 14px; margin-bottom:16px; background:#151515; border-bottom:1px solid #ffffff18; z-index:1; }
@@ -258,5 +289,6 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .location-search-popover span,.location-search-status { padding:8px; color:#aaa; font-size:12px; }
 .location-search-clear { position:absolute; top:12px; right:8px; border:0; background:transparent; color:#aaa; font-size:20px; }
 @media (max-width:600px) { .journal-actions { gap:6px; } .journal-actions .quiet-button { white-space:normal; } }
+@media (max-width:600px) { .trip-suggestion { align-items: flex-start; flex-direction: column; } .component-workbench-controls { display: grid; } }
 .location-picker .source-credit { display:block; border:0; margin:16px 0 0; padding:0; }
 .location-error { color:#eabca4; font-size:13px; line-height:1.7; }
