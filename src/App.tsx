@@ -72,7 +72,9 @@ const NAV_ITEMS: { to: string; name: string; icon: IconName }[] = [
   { to: '/app/history', name: 'History', icon: 'history' },
   { to: '/app/settings', name: 'Settings', icon: 'settings' },
 ]
-const NAV = import.meta.env.DEV ? [...NAV_ITEMS, { to: '/app/inspect', name: 'Component workbench', icon: 'settings' as const }] : NAV_ITEMS
+// Keep the workbench directly addressable in development without adding a
+// development-only destination to the production-shaped primary navigation.
+const NAV = NAV_ITEMS
 
 function Workspace() {
   useEntitlementSync()
