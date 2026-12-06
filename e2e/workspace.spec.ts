@@ -93,9 +93,10 @@ test('sidebar collapse persists and the feed shows source metrics with equipment
   })
   await page.reload()
   await expect(page.getByRole('button', { name: 'Saturn through a telescope', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Telescope', exact: true }).click()
+  const equipmentFilter = page.getByRole('group', { name: 'Viewing equipment' })
+  await equipmentFilter.getByRole('button', { name: 'Telescope', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Saturn through a telescope', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Naked eye', exact: true }).click()
+  await equipmentFilter.getByRole('button', { name: 'Naked eye', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Saturn through a telescope', exact: true })).toHaveCount(0)
 })
 

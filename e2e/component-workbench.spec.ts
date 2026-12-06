@@ -11,7 +11,7 @@ test('development workbench lets sky components be inspected separately', async 
   await expect(page.getByRole('region', { name: 'Daily observing focus' })).toBeVisible()
   await page.getByRole('checkbox', { name: 'One thing to see' }).uncheck()
   await expect(page.getByRole('region', { name: 'Daily observing focus' })).toHaveCount(0)
-  const guide = page.getByLabel('Sky navigation guide')
+  const guide = page.locator('[data-component="sky-navigation-guide"] [aria-label="Sky navigation guide"]')
   await expect(guide).toBeVisible()
   await guide.locator('summary').click()
   await expect(guide).toContainText('Zenith')
