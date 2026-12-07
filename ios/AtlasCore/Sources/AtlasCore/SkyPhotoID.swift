@@ -40,6 +40,13 @@ public enum SkyPhotoIdentifier {
     private static let fovHalfDeg = 40.0
     private static let notablePairDeg = 5.0
 
+    /// Approximate topocentric position for a named bright solar-system body.
+    /// The Sun is excluded by the dictionary caller; this helper is also useful for sky guides.
+    public static func namedBodyPosition(_ name: String, at date: Date, latitude: Double, longitude: Double) -> HorizontalPosition? {
+        guard let body = PlanetaryBody(rawValue: name.lowercased()), body.rawValue != "sun" else { return nil }
+        return horizontal(for: body, at: date, latitude: latitude, longitude: longitude)
+    }
+
     public static func identify(_ input: SkyPhotoIDInput) -> SkyPhotoIDResult {
         var visible: [IdentifiedSkyObject] = []
 

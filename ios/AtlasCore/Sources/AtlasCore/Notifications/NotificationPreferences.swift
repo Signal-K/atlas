@@ -9,7 +9,7 @@ public enum AtlasNotificationCategory: String, CaseIterable, Codable, Sendable {
         switch self {
         case .clearSky: "Clear-sky windows"
         case .skyEvents: "Sky events"
-        case .challenges: "Challenges"
+        case .challenges: "Learning pathways"
         }
     }
 
@@ -17,7 +17,7 @@ public enum AtlasNotificationCategory: String, CaseIterable, Codable, Sendable {
         switch self {
         case .clearSky: "Cloud-aware prompts when conditions are favorable."
         case .skyEvents: "Upcoming celestial events from your watchlist and Tonight feed."
-        case .challenges: "Challenge updates tied to active sky events."
+        case .challenges: "Prompts for your weekly learning tasks and observing pathway."
         }
     }
 }

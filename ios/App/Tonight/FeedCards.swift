@@ -15,6 +15,69 @@ extension View {
     }
 }
 
+// MARK: Deep sky planner
+
+struct DeepSkyTonightSection: View {
+    let plan: TonightPlan
+    let equipment: Equipment
+    @State private var picks: [DeepSkyPick] = []
+    @State private var isLoading = true
+
+    private var loadKey: String {
+        "\(equipment.rawValue)-\(plan.nightStart.timeIntervalSince1970)-\(plan.latitude)-\(plan.longitude)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHead(kicker: "Deep sky tonight", trailing: equipment.label)
+            if isLoading {
+                HStack(spacing: 10) {
+                    ProgressView().tint(Brand.flagship)
+                    Text("Finding targets in tonight's dark sky…").font(.system(size: 14)).foregroundStyle(Brand.muted)
+                }
+                .padding(15).brandCard(accent: Brand.flagship.opacity(0.45))
+            } else if picks.isEmpty {
+                MessageCard(symbol: "sparkles", kicker: "Your equipment", title: "No deep-sky targets well placed",
+                            detail: "Check again on another night, when more of the sky is above the horizon.")
+            } else {
+                ForEach(picks) { pick in
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(pick.object.name).font(.serif(21)).foregroundStyle(Brand.ink)
+                            Spacer(minLength: 4)
+                            Text(pick.object.type.capitalized).font(.system(size: 12, weight: .medium)).foregroundStyle(Brand.muted)
+                                .multilineTextAlignment(.trailing)
+                        }
+                        HStack(spacing: 12) {
+                            Label(pick.bestTime.clock(in: plan.timeZone), systemImage: "clock")
+                            Label("\(pick.position.compass), \(Int(pick.position.altitudeDeg.rounded()))°", systemImage: "location.north.fill")
+                        }
+                        .font(.system(size: 14, weight: .medium)).foregroundStyle(Brand.ink.opacity(0.82))
+                        Text("Moon is \(Int(pick.moonSeparationDeg.rounded()))° away")
+                            .font(.system(size: 13)).foregroundStyle(Brand.muted)
+                        Text(pick.tip).font(.system(size: 14)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(15)
+                    .brandCard(accent: Brand.flagship.opacity(0.45))
+                    .feedEntrance()
+                }
+            }
+        }
+        .task(id: loadKey) {
+            isLoading = true
+            let start = max(Date(), plan.darkness.darkStart ?? plan.nightStart)
+            let latitude = plan.latitude
+            let longitude = plan.longitude
+            let equipment = equipment
+            let results = await Task.detached(priority: .userInitiated) {
+                DeepSkyTonight.picks(equipment: equipment, now: start, latitude: latitude, longitude: longitude)
+            }.value
+            picks = results
+            isLoading = false
+        }
+    }
+}
+
 // MARK: Verdict ("sky dispatch")
 
 struct VerdictCard: View {

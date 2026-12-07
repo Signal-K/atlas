@@ -42,6 +42,9 @@ media/app-video/*
 !media/app-video/*.txt
 
 ios/**/.build/
+# Atlas.xcodeproj is generated from ios/project.yml and tracked so Xcode Cloud
+# can discover the project before its build scripts run.
 ios/*.xcodeproj/
+!ios/Atlas.xcodeproj/
 ios/**/xcuserdata/
 .swiftpm/

@@ -34,20 +34,22 @@ struct AtlasTabShell: View {
                     Label("Capture", systemImage: "camera")
                 }
 
-            ChallengesView(session: session, router: router)
-                .tag(AtlasTab.challenges)
-                .tabItem {
-                    Label("Challenges", systemImage: "trophy")
+            LearningPathwaysView(session: session, settings: settings, tonight: tonight, router: router) { action in
+                switch action {
+                case .tonight: selection = .tonight
+                case .dictionary: selection = .dictionary
+                case .capture: selection = .capture
                 }
+            }
+            .tag(AtlasTab.learningPathways)
+            .tabItem {
+                Label("Learn", systemImage: "book.closed.fill")
+            }
 
-            AskAtlasView(
-                session: session,
-                skyPass: skyPass,
-                tonight: tonight,
-                service: LiveAskAtlasService(client: client, tokenProvider: { session.bearerToken }))
-                .tag(AtlasTab.ask)
+            SkyDictionaryView(tonight: tonight)
+                .tag(AtlasTab.dictionary)
                 .tabItem {
-                    Label("Ask", systemImage: "sparkles")
+                    Label("Sky Guide", systemImage: "books.vertical")
                 }
 
             ProfileView(
@@ -73,7 +75,7 @@ struct AtlasTabShell: View {
         guard let route = router.peekPendingRoute() else { return }
         switch route {
         case .challenge:
-            selection = .challenges
+            selection = .learningPathways
         case .tonight, .skyEvent:
             selection = .tonight
         }
@@ -83,7 +85,7 @@ struct AtlasTabShell: View {
 private enum AtlasTab: Hashable {
     case tonight
     case capture
-    case challenges
-    case ask
+    case learningPathways
+    case dictionary
     case profile
 }
