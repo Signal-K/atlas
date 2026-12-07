@@ -1,8 +1,7 @@
 import AtlasCore
 import SwiftUI
 
-/// Everything you can change: equipment, alerts, and (one tap in) your account. Replaces the old
-/// account-only sheet as the single place behind the gear button.
+/// Equipment, learning preferences, alerts, and account controls behind the gear button.
 struct SettingsSheet: View {
     let settings: AppSettings
     let session: SessionStore
@@ -21,6 +20,7 @@ struct SettingsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     equipment
+                    learningPreferences
                     alerts
                     phone
                     account
@@ -50,6 +50,39 @@ struct SettingsSheet: View {
             Kicker(text: "What you look with")
             EquipmentPicker(selection: equipmentBinding)
         }
+    }
+
+    private var learningPreferences: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Kicker(text: "Learning preferences")
+            Picker("Experience", selection: Binding(
+                get: { settings.learningExperience ?? .new },
+                set: { settings.learningExperience = $0 })) {
+                ForEach(LearningExperience.allCases) { level in
+                    Text(level.title).tag(level)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(Brand.violet)
+
+            ForEach(LearningInterest.allCases) { interest in
+                Toggle(isOn: interestBinding(interest)) {
+                    Label(interest.title, systemImage: interest.symbol)
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(Brand.ink)
+                }
+                .tint(Brand.violet)
+            }
+        }
+        .padding(14).brandCard()
+    }
+
+    private func interestBinding(_ interest: LearningInterest) -> Binding<Bool> {
+        Binding(get: { settings.learningInterests.contains(interest) }, set: { selected in
+            var interests = settings.learningInterests
+            if selected, !interests.contains(interest) { interests.append(interest) }
+            if !selected, interests.count > 1 { interests.removeAll { $0 == interest } }
+            settings.learningInterests = LearningInterest.allCases.filter(interests.contains)
+        })
     }
 
     private var alerts: some View {

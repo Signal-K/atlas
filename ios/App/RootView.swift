@@ -26,7 +26,7 @@ struct RootView: View {
                 WelcomeView(session: session).transition(.opacity.combined(with: .scale(scale: 1.08)))
             case .guest, .signedIn:
                 if settings.needsOnboarding {
-                    EquipmentOnboardingView(settings: settings).transition(.opacity.combined(with: .scale(scale: 1.04)))
+                    LearningProfileOnboardingView(settings: settings).transition(.opacity.combined(with: .scale(scale: 1.04)))
                 } else if let tonight {
                     AtlasTabShell(
                         session: session,
@@ -52,6 +52,9 @@ struct RootView: View {
         .animation(.smooth(duration: 0.45), value: settings.needsOnboarding)
         .onChange(of: session.state) { _, state in
             if state == .guest || state.isSignedIn { tonight = tonight ?? makeTonight() } else { tonight = nil }
+        }
+        .onChange(of: session.userID) { _, userID in
+            settings.activateProfile(userID: userID)
         }
     }
 

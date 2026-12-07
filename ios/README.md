@@ -27,7 +27,8 @@ Sold only through StoreKit 2 (`SkyPass/StoreKitProvider.swift`); no Polar link e
 
 ## Equipment, Sky page, alerts, camera, analytics (ASV-124)
 
-- **Equipment** (`Settings/AppSettings`, `Onboarding/`): first run asks phone / binoculars / telescope; Settings changes it. It sets the limiting magnitude (`AtlasCore/Equipment.swift`) that the Sky page and the camera advice use. The phone model is read from `hw.machine` (`DeviceProfile.swift`).
+- **Learning profile** (`Onboarding/`, `Settings/AppSettings`): first run asks experience, primary equipment, and objects of interest. Answers and pathway progress are stored separately for each local account or guest. Equipment sets the limiting magnitude (`AtlasCore/Equipment.swift`) used by the Sky page and camera advice.
+- **Learning pathway** (`Learning/`): the Learn tab builds up to three observing tasks from the profile and the week's clearest forecast nights. Cloudy weeks get preparation tasks; task actions open Tonight, Capture, or Ask Atlas.
 - **Sky page** (`Sky/`): full-screen chart of what is visible for the chosen equipment. "Point" projects the sky through the screen using CoreMotion's `xTrueNorthZVertical` attitude (`AtlasCore/SkyCamera.swift`); with no sensors (Simulator) you drag. "Map" is the all-sky dome.
 - **Alerts** (`Alerts/`, `AtlasCore/AlertPlanner.swift`): the clearest dark stretch per night and clear-hour event alerts, from Open-Meteo hourly cloud. Scheduled as local notifications on every load, plus a best-effort `BGAppRefreshTask`. Permission is requested only when an alert toggle is turned on.
 - **Camera** (`Camera/`, `AtlasCore/CameraAdvisor.swift`): per-subject ISO / shutter / focus / white balance / lens, applied by an in-app manual camera (iOS cannot launch the system Camera with settings). Manual exposure is clamped to the phone's active format; the UI says when the ideal is longer than that.

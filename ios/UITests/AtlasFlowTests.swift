@@ -108,14 +108,19 @@ final class AtlasFlowTests: XCTestCase {
         }
     }
 
-    func testEquipmentOnboardingThenSkyPage() {
+    func testLearningProfileOnboardingThenSkyPage() {
         launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasResetOnboarding"])
         dismissPrompts()
-        let telescope = app.staticTexts["Telescope"]
-        XCTAssertTrue(telescope.waitForExistence(timeout: 10), "first run asks for equipment")
-        shot("equipment-onboarding")
+        let experience = app.buttons["learning-experience-new"]
+        let telescope = app.buttons["learning-equipment-telescope"]
+        let moon = app.buttons["learning-interest-moon"]
+        XCTAssertTrue(experience.waitForExistence(timeout: 10), "first run asks about experience")
+        shot("learning-profile-onboarding")
+        experience.tap()
         telescope.tap()
-        app.buttons["Continue"].tap()
+        for _ in 0..<5 where !moon.isHittable { app.swipeUp() }
+        moon.tap()
+        app.buttons["build-learning-pathway"].tap()
         dismissPrompts()
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 15))
         shot("tonight-telescope")
