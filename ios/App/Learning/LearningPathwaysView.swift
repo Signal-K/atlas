@@ -60,7 +60,7 @@ enum LearningInterest: String, CaseIterable, Identifiable, Equatable, Hashable, 
 }
 
 enum LearningAction {
-    case tonight, ask, capture
+    case tonight, dictionary, capture
 }
 
 struct LearningTask: Identifiable {
@@ -100,7 +100,7 @@ enum LearningPathwayPlanner {
             title: "Get ready for \(prepInterest.title.lowercased())",
             detail: prepDetail(interest: prepInterest, equipment: equipment),
             symbol: prepInterest.symbol, cloudCoverPct: prepNight.0.cloudCoverPct,
-            precipitationPct: prepNight.0.precipitationChancePct, action: .ask, actionTitle: "Ask Atlas")]
+            precipitationPct: prepNight.0.precipitationChancePct, action: .dictionary, actionTitle: "Browse sky dictionary")]
 
         let clearer = dated.filter { $0.0.cloudCoverPct < 65 && $0.0.precipitationChancePct < 45 }
             .sorted { score($0.0) < score($1.0) }
@@ -124,7 +124,7 @@ enum LearningPathwayPlanner {
                 title: "Practice indoors: \(interest.title.lowercased())",
                 detail: "Clouds or rain make this a good night to learn the pattern and plan what you’ll look for when the sky clears.",
                 symbol: interest.symbol, cloudCoverPct: second.0.cloudCoverPct,
-                precipitationPct: second.0.precipitationChancePct, action: .ask, actionTitle: "Ask Atlas"))
+                precipitationPct: second.0.precipitationChancePct, action: .dictionary, actionTitle: "Browse sky dictionary"))
         }
         return tasks.sorted { ($0.date ?? now) < ($1.date ?? now) }
     }
