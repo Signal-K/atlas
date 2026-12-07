@@ -162,6 +162,9 @@ struct TonightView: View {
             SkyEntryCard(equipment: settings.equipment ?? .phone, count: visibleCount(plan)) { Haptics.tap(); showSky = true }.feedEntrance()
         }
         bestShotSection(plan)
+        if let equipment = settings.equipment, equipment != .phone {
+            DeepSkyTonightSection(plan: plan, equipment: equipment)
+        }
         comingSection(plan)
         Text("Weather by Open-Meteo. Sky positions computed on your device.").font(.system(size: 12)).foregroundStyle(Brand.muted).padding(.top, 28)
     }
