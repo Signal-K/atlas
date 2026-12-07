@@ -2,7 +2,7 @@
 
 Native SwiftUI app (iOS 17+). `AtlasCore/` is a SwiftPM package (PocketBase client, models, moon phase) shared by the app.
 
-- Needs full Xcode: `xcodegen generate && open Atlas.xcodeproj`
+- Open `Atlas.xcodeproj` in Xcode. The project and shared scheme are tracked for Xcode Cloud. After editing `project.yml`, run `xcodegen generate` from `ios/` and commit the resulting project changes alongside the spec.
 - Core tests: `cd AtlasCore && swift test` (XCTest, requires Xcode's toolchain)
 - PocketBase URL: `ATLAS_PB_URL` build setting (defaults to local `http://127.0.0.1:8094`, what `make pb` starts)
 
