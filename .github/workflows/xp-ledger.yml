@@ -19,6 +19,18 @@ on:
       - '.github/workflows/xp-ledger.yml'
   push:
     branches: [master, 'cycle/**']
+    paths:
+      - 'src/lib/progress.ts'
+      - 'src/lib/xpLedger*.ts'
+      - 'src/lib/progressSnapshot.ts'
+      - 'src/components/ProgressCard.tsx'
+      - 'src/components/TrainingPathCard.tsx'
+      - 'src/components/mobile/SkyNightSheet.tsx'
+      - 'test/progress.test.mjs'
+      - 'test/xp-ledger.test.mjs'
+      - 'e2e/xp-ledger-sync.spec.ts'
+      - 'pocketbase/migrations/*xp_ledger*'
+      - '.github/workflows/xp-ledger.yml'
   workflow_dispatch: {}
 
 concurrency:
