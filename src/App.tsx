@@ -7,7 +7,6 @@ const TripSuggestions = lazy(() => import('./components/TripSuggestions').then(m
 const ComponentWorkbench = lazy(() => import('./components/ComponentWorkbench').then(module => ({ default: module.ComponentWorkbench })))
 import { matchesEquipment, type Equipment } from './lib/feedEquipment'
 const SkillsTree = lazy(() => import('./components/SkillsTree').then(module => ({ default: module.SkillsTree })))
-const ObservationHistory = lazy(() => import('./components/ObservationHistory').then(module => ({ default: module.ObservationHistory })))
 const LocationPicker = lazy(() => import('./components/LocationPicker').then(module => ({ default: module.LocationPicker })))
 const AuthForm = lazy(() => import('./components/AuthForm').then(module => ({ default: module.AuthForm })))
 import { useAppLocation } from './providers/useAppLocation'
@@ -32,10 +31,9 @@ import { PastCheckInSheet } from './components/mobile/PastCheckInSheet'
 import { ToastProvider } from './components/mobile/Toast'
 import { useEntryPhotoUrl } from './lib/useEntryPhotoUrl'
 
-type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'history' | 'settings'
+type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'settings'
 const paths: Record<IconName, string> = {
   skills: 'M12 3v6 M5 14v6 M19 14v6 M5 14V9h14v5 M9 3h6',
-  history: 'M3 11a9 9 0 1 1 3 7 M3 4v7h7 M12 7v6l4 2',
   settings: 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
   feed: 'M5 5h14v14H5z',
   collections: 'M7 4h10v6H7z M4 14h6v6H4z M14 14h6v6h-6z',
@@ -49,9 +47,10 @@ function Icon({ name }: { name: IconName }) {
 }
 function JournalEntryCard({ entry }: { entry: ObservationLogEntry }) {
   const photoUrl = useEntryPhotoUrl(entry.photo)
-  return <article className="journal-entry" key={entry.id}>
+  return <article className="journal-entry">
     <time dateTime={entry.observedAt}>{new Date(entry.observedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
     <h2>{entry.targetName || 'An observing night'}</h2>
+    {entry.checkInKind === 'past' && <small className="journal-entry-kind">Past night</small>}
     {photoUrl && <img className="journal-entry-photo" src={photoUrl} alt="Photo attached to this journal entry" loading="lazy" />}
     {entry.note && <p>{entry.note}</p>}
     {entry.eventId && <small>Linked sky event</small>}
@@ -62,14 +61,30 @@ function JournalEntryCard({ entry }: { entry: ObservationLogEntry }) {
 }
 function Sheet({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
+  useEffect(() => {
+    ref.current?.showModal()
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const updateViewport = () => {
+      document.documentElement.style.setProperty('--atlas-visual-top', `${viewport.offsetTop}px`)
+      document.documentElement.style.setProperty('--atlas-visual-height', `${viewport.height}px`)
+    }
+    updateViewport()
+    viewport.addEventListener('resize', updateViewport)
+    viewport.addEventListener('scroll', updateViewport)
+    return () => {
+      viewport.removeEventListener('resize', updateViewport)
+      viewport.removeEventListener('scroll', updateViewport)
+      document.documentElement.style.removeProperty('--atlas-visual-top')
+      document.documentElement.style.removeProperty('--atlas-visual-height')
+    }
+  }, [])
   return <dialog ref={ref} className="sheet" aria-label={title} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close() }}><header><h2>{title}</h2><button type="button" onClick={close} aria-label="Close">×</button></header>{children}</dialog>
 }
 const NAV_ITEMS: { to: string; name: string; icon: IconName }[] = [
   { to: '/app/hub', name: 'Feed', icon: 'feed' },
   { to: '/app/journal', name: 'Journal', icon: 'journal' },
   { to: '/app/skills', name: 'Skills tree', icon: 'skills' },
-  { to: '/app/history', name: 'History', icon: 'history' },
   { to: '/app/settings', name: 'Settings', icon: 'settings' },
 ]
 // Keep the workbench directly addressable in development without adding a
@@ -136,7 +151,9 @@ function Workspace() {
     return () => { window.clearInterval(timer); window.removeEventListener('atlas:workspace-state', refresh); window.removeEventListener('online', sync); window.removeEventListener('focus', sync) }
   }, [scopeId, setManualLocation])
   const category = new URLSearchParams(search).get('category')
-  const view = pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/history' ? 'history' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
+  // Keep old shared /app/history links working while giving every observation
+  // one player-facing home and one presentation.
+  const view = pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' || pathname === '/app/history' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
 
   useEffect(() => {
     let active = true
@@ -165,6 +182,9 @@ function Workspace() {
   }, [city.lat, city.lon, days, scopeId])
 
   useEffect(() => { trackEvent('Workspace viewed', { view }); setQuery(''); setMessage(''); window.scrollTo(0, 0) }, [pathname, search, view])
+  useEffect(() => {
+    if (pathname === '/app/history') navigate('/app/journal', { replace: true })
+  }, [pathname, navigate])
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -228,7 +248,13 @@ function Workspace() {
     setEntries(notes)
   }
 
-  const title = view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'history' ? 'History' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
+  const title = view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
+  const journalEntries = entries.filter(entry => `${entry.targetName} ${entry.note} ${entry.locationLabel}`.toLowerCase().includes(query.toLowerCase()))
+  const journalMonths = new Map<string, ObservationLogEntry[]>()
+  for (const entry of journalEntries) {
+    const month = new Date(entry.observedAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    journalMonths.set(month, [...(journalMonths.get(month) ?? []), entry])
+  }
 
   return <div className={`atlas-workspace${collapsed ? ' rail-collapsed' : ''}`}>
     <div className="workspace-stars"><Starfield dark palette="mono" motion="static" density={110} /></div>
@@ -242,10 +268,10 @@ function Workspace() {
       <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button><label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
       <header className="document-heading"><h1>{title}</h1>{view === 'journal' && <div className="journal-actions"><button type="button" className="quiet-button" onClick={() => setComposeOpen(true)}>Add entry</button><button type="button" className="quiet-button" onClick={() => setPastCheckInOpen(true)}>Check in to a past night</button></div>}</header>
       {message && <p className="workspace-message" role="status">{message}</p>}
-      {view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'history' ? <ObservationHistory entries={entries} query={query} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
+      {view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
         const count = events.filter(event => item.kinds.includes(event.kind)).length
         return <button type="button" className="collection-tile" key={item.id} onClick={() => navigate(`/app/hub?category=${item.id}`)}><strong>{item.label}</strong><footer><span className="tile-mark" aria-hidden="true">✦</span><span>{count} {count === 1 ? 'event' : 'events'}</span></footer></button>
-      })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list">{entries.length === 0 ? <p className="empty-state">No entries yet. Start with something you noticed tonight.</p> : entries.filter(entry => `${entry.targetName} ${entry.note}`.toLowerCase().includes(query.toLowerCase())).map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section> : <>
+      })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
         <div className="equipment-filter" role="group" aria-label="Viewing equipment">{(['eye', 'binoculars', 'telescope'] as const).map(value => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => { trackEvent('Equipment filter changed', { equipment: value }); setEquipment(value); localStorage.setItem('atlas-feed-equipment', value); setWorkspaceValue(scopeId, 'preference:equipment', value) }}>{value === 'eye' ? 'Naked eye' : value === 'binoculars' ? 'Binoculars' : 'Telescope'}</button>)}</div>
         {view === 'feed' && <DailyFocus city={city} equipment={equipment} />}
         {view === 'feed' && <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />}

@@ -51,7 +51,8 @@ test('journal saves a real local entry and the layout works on mobile', async ({
   await expect(page.getByRole('heading', { name: 'Moon over Tallinn' })).toBeVisible()
   await page.reload()
   await expect(page.getByText('A clear patch between the clouds.')).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'History', exact: true }).click()
+  await page.goto('/app/history')
+  await expect(page).toHaveURL(/\/app\/journal$/)
   await expect(page.getByRole('heading', { name: 'Moon over Tallinn' })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: 'Skills tree' }).click()
   await expect(page.locator('.skill-node').first()).toContainText('Experienced')
@@ -62,18 +63,22 @@ test('journal saves a real local entry and the layout works on mobile', async ({
 test('sidebar has only the requested destinations and skills and history use journal evidence', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const navigation = page.getByRole('navigation', { name: 'Primary' })
-  await expect(navigation.getByRole('link')).toHaveCount(6)
-  for (const name of ['Feed', 'Journal', 'Skills tree', 'History', 'Settings']) {
+  await expect(navigation.getByRole('link')).toHaveCount(5)
+  for (const name of ['Feed', 'Journal', 'Skills tree', 'Settings']) {
     await expect(navigation.getByRole('link', { name, exact: true })).toBeVisible()
   }
   await expect(page.locator('.save-checkbox, input[type="checkbox"]')).toHaveCount(0)
   await navigation.getByRole('link', { name: 'Skills tree' }).click()
   await expect(page.getByRole('heading', { name: 'Skills tree', exact: true })).toBeVisible()
   await expect(page.getByText('Log a night outside', { exact: true })).toBeVisible()
-  await navigation.getByRole('link', { name: 'History', exact: true }).click()
-  await expect(page.getByText('Your history will grow as you add observations to your journal.')).toBeVisible()
+  await page.goto('/app/history')
+  await expect(page).toHaveURL(/\/app\/journal$/)
+  await expect(page.getByText('Your observing nights, in order. Photos and past-night check-ins stay with each entry.')).toBeVisible()
   await navigation.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Change location' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sky Pass', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Upgrade to Sky Pass', exact: true })).toBeVisible()
 })
 
 
@@ -198,6 +203,30 @@ test('worldwide city search selects a town outside the built-in city list', asyn
   await expect(page.locator('.document-tools')).toContainText('Kärdla')
   await page.reload()
   await expect(page.locator('.document-tools')).toContainText('Kärdla')
+})
+
+test('mobile city search keeps focus steady through async results and can be reopened', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/geocoding-api.open-meteo.com/v1/search**', route => route.fulfill({ json: { results: Array.from({ length: 20 }, (_, index) => ({ id: index + 1, name: `Northstar ${index + 1}`, latitude: 58 + index / 100, longitude: 22 + index / 100, admin1: 'Harju', country: 'Estonia', timezone: 'Europe/Tallinn' })) } }))
+  const locationButton = page.locator('.document-tools').getByRole('button')
+  await locationButton.click()
+  const dialog = page.getByRole('dialog', { name: 'Your location' })
+  const input = dialog.getByRole('searchbox', { name: 'Search worldwide' })
+  await input.focus()
+  const before = await input.boundingBox()
+  await input.fill('Northstar')
+  await expect(dialog.getByRole('button', { name: /^Northstar 1,.*Estonia$/ })).toBeVisible()
+  await expect.poll(() => input.evaluate(element => element === document.activeElement)).toBe(true)
+  const after = await input.boundingBox()
+  expect(before && after && Math.abs(before.y - after.y)).toBeLessThan(24)
+  const list = dialog.locator('.city-list')
+  await list.evaluate(element => { element.scrollTop = element.scrollHeight })
+  expect(await list.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  await dialog.getByRole('button', { name: /^Northstar 20,.*Estonia$/ }).click()
+  await expect(dialog).not.toBeVisible()
+  await expect(locationButton).toContainText('Northstar 20')
+  await locationButton.click()
+  await expect(page.getByRole('dialog', { name: 'Your location' }).getByRole('searchbox', { name: 'Search worldwide' })).toBeVisible()
 })
 
 test('browser geolocation updates the observing location', async ({ page, context }) => {
