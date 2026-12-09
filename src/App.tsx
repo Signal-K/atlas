@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode, t
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Starfield } from './components/mobile/Starfield'
 const FeedBriefing = lazy(() => import('./components/FeedBriefing').then(module => ({ default: module.FeedBriefing })))
-const DeepSkyTonightCard = lazy(() => import('./components/DeepSkyTonightCard').then(module => ({ default: module.DeepSkyTonightCard })))
 const TripSuggestions = lazy(() => import('./components/TripSuggestions').then(module => ({ default: module.TripSuggestions })))
 const ComponentWorkbench = lazy(() => import('./components/ComponentWorkbench').then(module => ({ default: module.ComponentWorkbench })))
 import { matchesEquipment, type Equipment } from './lib/feedEquipment'
@@ -30,6 +29,10 @@ import { SKY_PASS_SUMMARY } from './lib/pricing'
 import { PastCheckInSheet } from './components/mobile/PastCheckInSheet'
 import { ToastProvider } from './components/mobile/Toast'
 import { useEntryPhotoUrl } from './lib/useEntryPhotoUrl'
+import { getPreferredEventTypes } from './lib/eventPreferences'
+import { storeGear } from './lib/deepSkyTonight'
+import { FeedMoreTonight } from './components/FeedMoreTonight'
+import { SkyNavigationGuide } from './components/SkyNavigationGuide'
 
 type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'settings'
 const paths: Record<IconName, string> = {
@@ -90,6 +93,24 @@ const NAV_ITEMS: { to: string; name: string; icon: IconName }[] = [
 // Keep the workbench directly addressable in development without adding a
 // development-only destination to the production-shaped primary navigation.
 const NAV = NAV_ITEMS
+const GEAR_OPTIONS: { value: Equipment; label: string }[] = [
+  { value: 'eye', label: 'Naked eye' }, { value: 'binoculars', label: 'Binoculars' },
+  { value: 'small', label: 'Small scope' }, { value: 'large', label: 'Large scope' },
+]
+
+function savedFeedGear(): Equipment {
+  const feedGear = localStorage.getItem('atlas-feed-equipment')
+  if (feedGear === 'eye' || feedGear === 'binoculars' || feedGear === 'small' || feedGear === 'large') return feedGear
+  if (feedGear === 'telescope') return 'small'
+  const deepSkyGear = localStorage.getItem('atlas-deep-sky-gear')
+  if (deepSkyGear === 'eye' || deepSkyGear === 'binoculars' || deepSkyGear === 'small' || deepSkyGear === 'large') return deepSkyGear
+  return 'eye'
+}
+
+function normalizeFeedGear(value: unknown): Equipment {
+  if (value === 'binoculars' || value === 'small' || value === 'large') return value
+  return value === 'telescope' ? 'small' : 'eye'
+}
 
 function Workspace() {
   useEntitlementSync()
@@ -98,7 +119,8 @@ function Workspace() {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('atlas-sidebar-collapsed') === '1')
-  const [equipment, setEquipment] = useState<Equipment>(() => { const stored = localStorage.getItem('atlas-feed-equipment'); return stored === 'binoculars' || stored === 'telescope' ? stored : 'eye' })
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [equipment, setEquipment] = useState<Equipment>(savedFeedGear)
   const [events, setEvents] = useState<SkyEvent[]>([])
   const [saved, setSaved] = useState<Set<string>>(new Set())
   const [entries, setEntries] = useState<ObservationLogEntry[]>([])
@@ -128,13 +150,61 @@ function Workspace() {
   const [detail, setDetail] = useState<SkyEvent | null>(null)
   const [calendarScope, setCalendarScope] = useState<'saved' | 'all'>('saved')
   const searchRef = useRef<HTMLInputElement>(null)
+  const feedMoreRef = useRef<HTMLDetailsElement>(null)
+  const [feedMoreOpen, setFeedMoreOpen] = useState(false)
+  const [featuredTarget, setFeaturedTarget] = useState<SkyEvent | null>(null)
+  const [preferredValues, setPreferredValues] = useState<string[]>([])
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null)
   const days = eventLookaheadDays(Boolean(user?.entitled))
   const scopeId = user?.id ?? 'local'
   const appliedLocation = useRef('')
   const [syncPending, setSyncPending] = useState(0)
   useEffect(() => {
+    let active = true
+    const refresh = () => { void getPreferredEventTypes().then(values => { if (active) setPreferredValues(values) }).catch(() => { if (active) setPreferredValues([]) }) }
+    refresh()
+    window.addEventListener('atlas:event-preferences-changed', refresh)
+    return () => { active = false; window.removeEventListener('atlas:event-preferences-changed', refresh) }
+  }, [scopeId])
+  function chooseGear(next: Equipment) {
+    setEquipment(next)
+    localStorage.setItem('atlas-feed-equipment', next)
+    storeGear(next)
+    setWorkspaceValue(scopeId, 'preference:equipment', next)
+    trackEvent('Equipment filter changed', { equipment: next })
+  }
+  function revealMoreTonight() {
+    setFeedMoreOpen(true)
+    requestAnimationFrame(() => feedMoreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+  function closeMobileMenu(restoreFocus = true) {
+    setMobileMenuOpen(false)
+    if (restoreFocus) requestAnimationFrame(() => mobileMenuButtonRef.current?.focus())
+  }
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMobileMenuOpen(false)
+        requestAnimationFrame(() => mobileMenuButtonRef.current?.focus())
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    mobileMenuPanelRef.current?.querySelector<HTMLAnchorElement>('a')?.focus()
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileMenuOpen])
+  useEffect(() => {
+    setMobileMenuOpen(open => {
+      if (open) requestAnimationFrame(() => mobileMenuButtonRef.current?.focus())
+      return false
+    })
+    // Route transitions (including browser back/forward) close the disclosure.
+  }, [pathname])
+  useEffect(() => {
     const refresh = () => {
-      setEquipment(workspaceValue<Equipment>(scopeId, 'preference:equipment', 'eye'))
+      setEquipment(normalizeFeedGear(workspaceValue<unknown>(scopeId, 'preference:equipment', savedFeedGear())))
       setCollapsed(workspaceValue<boolean>(scopeId, 'preference:sidebar', false))
       setSyncPending(workspacePending(scopeId))
       const place = workspaceValue<City | null>(scopeId, 'preference:location', null)
@@ -181,7 +251,7 @@ function Workspace() {
     return () => { active = false }
   }, [city.lat, city.lon, days, scopeId])
 
-  useEffect(() => { trackEvent('Workspace viewed', { view }); setQuery(''); setMessage(''); window.scrollTo(0, 0) }, [pathname, search, view])
+  useEffect(() => { trackEvent('Workspace viewed', { view }); setQuery(''); setMessage(''); setFeedMoreOpen(false); window.scrollTo(0, 0) }, [pathname, search, view])
   useEffect(() => {
     if (pathname === '/app/history') navigate('/app/journal', { replace: true })
   }, [pathname, navigate])
@@ -258,6 +328,13 @@ function Workspace() {
 
   return <div className={`atlas-workspace${collapsed ? ' rail-collapsed' : ''}`}>
     <div className="workspace-stars"><Starfield dark palette="mono" motion="static" density={110} /></div>
+    <nav className="workspace-mobile-nav" aria-label="Primary mobile">
+      <NavLink to="/app/hub" className="mobile-workspace-mark" aria-label="Atlas home" onClick={() => closeMobileMenu(false)}>Atlas</NavLink>
+      <button ref={mobileMenuButtonRef} type="button" className="mobile-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-links" onClick={() => setMobileMenuOpen(open => !open)}>{mobileMenuOpen ? 'Close' : 'Menu'}</button>
+      <div ref={mobileMenuPanelRef} id="mobile-primary-links" className="mobile-primary-links" hidden={!mobileMenuOpen}>
+        {NAV.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => `mobile-rail-button rail-${item.icon}${isActive ? ' active' : ''}`} onClick={() => closeMobileMenu()}><Icon name={item.icon} /><span>{item.name}</span></NavLink>)}
+      </div>
+    </nav>
     <nav className="workspace-rail" aria-label="Primary">
       <NavLink to="/app/hub" className="workspace-mark" aria-label="Atlas home">Atlas</NavLink>
       <button type="button" className="rail-collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => { trackEvent('Sidebar toggled', { collapsed: !collapsed }); setCollapsed(!collapsed); localStorage.setItem('atlas-sidebar-collapsed', collapsed ? '0' : '1'); setWorkspaceValue(scopeId, 'preference:sidebar', !collapsed) }}>{collapsed ? '›' : '‹'}<span className="rail-label">Collapse</span></button>
@@ -272,16 +349,26 @@ function Workspace() {
         const count = events.filter(event => item.kinds.includes(event.kind)).length
         return <button type="button" className="collection-tile" key={item.id} onClick={() => navigate(`/app/hub?category=${item.id}`)}><strong>{item.label}</strong><footer><span className="tile-mark" aria-hidden="true">✦</span><span>{count} {count === 1 ? 'event' : 'events'}</span></footer></button>
       })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
-        <div className="equipment-filter" role="group" aria-label="Viewing equipment">{(['eye', 'binoculars', 'telescope'] as const).map(value => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => { trackEvent('Equipment filter changed', { equipment: value }); setEquipment(value); localStorage.setItem('atlas-feed-equipment', value); setWorkspaceValue(scopeId, 'preference:equipment', value) }}>{value === 'eye' ? 'Naked eye' : value === 'binoculars' ? 'Binoculars' : 'Telescope'}</button>)}</div>
-        {view === 'feed' && <DailyFocus city={city} equipment={equipment} />}
-        {view === 'feed' && <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />}
-        {view === 'feed' && <DeepSkyTonightCard lat={city.lat} lon={city.lon} timeZone={city.timeZone} />}
-        {view === 'feed' && <TripSuggestions city={city} entitled={Boolean(user?.entitled)} onUpgrade={() => void upgrade()} />}
+        {view === 'feed' ? <>
+          <div className="equipment-filter" role="group" aria-label="Your gear">{GEAR_OPTIONS.map(({ value, label }) => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => chooseGear(value)}>{label}</button>)}</div>
+          <DailyFocus city={city} equipment={equipment} onRecommendation={setFeaturedTarget} onOpenTarget={setDetail} onShowMore={revealMoreTonight} />
+          <FeedBriefing city={city} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
+          <details ref={feedMoreRef} className="feed-more" id="feed-more" open={feedMoreOpen} onToggle={event => setFeedMoreOpen(event.currentTarget.open)}>
+            <summary>More targets and events <span>{loading ? 'Loading…' : 'Explore the rest of tonight’s sky'}</span></summary>
+            {feedMoreOpen && <>
+              <FeedMoreTonight city={city} equipment={equipment} events={filtered} featuredTarget={featuredTarget} preferredValues={preferredValues} query={query} saved={saved} pending={pending} onOpen={event => { trackEvent('Event details opened', { event_id: event.id, kind: event.kind }); setDetail(event) }} onToggleSave={event => void toggleSave(event)} />
+              <SkyNavigationGuide />
+              <TripSuggestions city={city} entitled={Boolean(user?.entitled)} onUpgrade={() => void upgrade()} />
+            </>}
+          </details>
+        </> : <>
+        <div className="equipment-filter" role="group" aria-label="Viewing equipment">{GEAR_OPTIONS.map(({ value, label }) => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => chooseGear(value)}>{label}</button>)}</div>
         <h2 className="upcoming-heading">{view === 'calendar' ? 'Saved nights' : 'Coming up'}</h2>
         <div className="document-filter">{view === 'calendar' ? <><button type="button" aria-pressed={calendarScope === 'saved'} onClick={() => setCalendarScope('saved')}>Saved events</button><button type="button" aria-pressed={calendarScope === 'all'} onClick={() => setCalendarScope('all')}>All events</button></> : <button type="button" onClick={() => navigate('/app/events')}>{category ? 'All collections' : 'Collections'} <span aria-hidden="true">⌄</span></button>}</div>
         {loading && <p className="empty-state" role="status">Loading your sky…</p>}
         {!loading && groups.length === 0 && <p className="empty-state">{query ? 'No events match your search.' : view === 'calendar' && calendarScope === 'saved' ? 'Nothing saved yet. Add an event from your feed.' : 'No scheduled events in this window. Try another location or check back later.'}</p>}
         {groups.map(([label, rows]) => <section className="event-section" key={label}><h2>{label}</h2>{rows.map(event => <article className="feed-entry" key={event.id}><p className="feed-entry-category">{categoryForKind(event.kind)?.label}</p><button type="button" className="event-open" onClick={() => { trackEvent('Event details opened', { event_id: event.id, kind: event.kind }); const newsletterSignal = newsletterSignalProperties(event.kind, 'opened', 'event-feed'); if (newsletterSignal) trackEvent('Newsletter content signal', newsletterSignal); setDetail(event) }}>{event.title}</button>{event.imageUrl && <img className="feed-event-image" src={event.imageUrl} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}<div className="event-data"><time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: city.timeZone })}</time><span>{event.target}</span><span>{event.endsAt && new Date(event.endsAt) > new Date(event.startsAt) ? `Until ${new Date(event.endsAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: city.timeZone })}` : ''}</span></div><footer><button type="button" className="text-button" onClick={() => { trackEvent('Event details opened', { event_id: event.id, kind: event.kind }); const newsletterSignal = newsletterSignalProperties(event.kind, 'opened', 'event-feed'); if (newsletterSignal) trackEvent('Newsletter content signal', newsletterSignal); setDetail(event) }}>Viewing details</button><button type="button" className="quiet-button" aria-label={`${saved.has(event.id) ? 'Remove' : 'Add'} ${event.title} ${saved.has(event.id) ? 'from' : 'to'} calendar`} disabled={pending !== null} onClick={() => void toggleSave(event)}>{pending === event.id ? 'Saving…' : saved.has(event.id) ? 'Remove from calendar' : 'Add to calendar'}</button></footer></article>)}</section>)}
+        </>}
       </>}
     </main></Suspense>
     {locationOpen && <Sheet title="Your location" close={() => setLocationOpen(false)}><Suspense fallback={<p role="status">Loading location search…</p>}><LocationPicker onSelect={place => { setManualLocation(place); setWorkspaceValue(scopeId, 'preference:location', place); setLocationOpen(false) }} /></Suspense></Sheet>}

@@ -185,6 +185,77 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
   .rail-collapsed .workspace-mark::before { font-size:16px; }
   .sky-scorecard,.night-window { padding:16px; }
 }
+/* Phones and portrait tablets use a labeled disclosure instead of a fixed
+   desktop rail. At these widths the document gets the entire viewport. */
+.workspace-mobile-nav { display:none; }
+.mobile-primary-links[hidden] { display:none; }
+@media (max-width:900px) {
+  .atlas-workspace { display:block; }
+  .workspace-rail { display:none; }
+  .workspace-mobile-nav { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; min-height:60px; padding:0 20px; border-bottom:1px solid #ffffff16; background:#0a0a0af2; backdrop-filter:blur(12px); }
+  .mobile-workspace-mark { color:#f1f1f1; font-size:21px; font-weight:600; letter-spacing:-.8px; text-decoration:none; }
+  .mobile-menu-toggle { min-height:42px; padding:0 15px; border:1px solid #ffffff28; border-radius:8px; color:#ededed; background:#ffffff08; font-size:14px; }
+  .mobile-primary-links { position:absolute; top:calc(100% + 1px); left:12px; right:12px; display:grid; gap:4px; padding:10px; border:1px solid #ffffff20; border-radius:12px; background:#111; box-shadow:0 16px 42px #000a; }
+  .mobile-rail-button { display:flex; align-items:center; gap:13px; min-height:48px; padding:0 13px; border-radius:8px; color:#bbb; text-decoration:none; }
+  .mobile-rail-button.active,.mobile-rail-button:hover { color:#f5f5f5; background:#ffffff0c; }
+  .mobile-rail-button svg { width:20px; height:20px; flex:none; }
+  .atlas-workspace .workspace-document,.atlas-workspace .workspace-document-wide { grid-column:auto; width:100%; max-width:1100px; min-height:calc(100dvh - 60px); margin:0 auto; padding:86px 28px 60px; }
+  .document-tools { top:18px; left:28px; right:28px; }
+  .rail-collapsed { --rail-width:0px; }
+  .rail-collapsed .workspace-document,.rail-collapsed .workspace-document-wide { width:100%; margin:0 auto; }
+}
+@media (max-width:480px) {
+  .workspace-mobile-nav { min-height:56px; padding:0 16px; }
+  .atlas-workspace .workspace-document,.atlas-workspace .workspace-document-wide { min-height:calc(100dvh - 56px); padding:82px 18px 52px; }
+  .document-tools { top:16px; left:18px; right:18px; }
+  .document-search input { width:88px; }
+}
+.equipment-filter { align-items:center; }
+.equipment-filter::before { content:'Your gear'; color:#aaa; font-size:12px; margin-right:4px; }
+.daily-focus { padding:24px; margin-bottom:18px; border-radius:12px; background:linear-gradient(118deg,#b8adf614,transparent 74%); }
+.daily-focus .briefing-heading { align-items:baseline; margin-bottom:18px; }
+.daily-focus .briefing-heading h2 { font-size:13px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.daily-focus h3 { margin:0 0 8px; font-size:30px; font-weight:500; letter-spacing:-.7px; }
+.daily-focus > p { max-width:68ch; margin:0; color:#bbb; line-height:1.65; }
+.focus-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:18px; }
+.focus-actions .quiet-button { min-height:42px; }
+.feed-briefing { padding:20px; border:1px solid #ffffff20; border-radius:12px; margin:0 0 18px; background:#ffffff04; }
+.feed-briefing > .briefing-heading h2 { font-size:15px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.feed-briefing .briefing-overview { grid-template-columns:1fr 1fr; gap:12px; }
+.feed-briefing .sky-scorecard,.feed-briefing .night-window { padding:16px; }
+.feed-briefing .sky-verdict { margin:10px 0 12px; }
+.feed-briefing .sky-verdict strong { font-size:21px; }
+.feed-briefing .sky-metrics dd { font-size:18px; }
+.feed-briefing .night-window dl { gap:11px; margin-top:13px; }
+.forecast-disclosure { margin-top:16px; border-top:1px solid #ffffff16; padding-top:14px; }
+.forecast-disclosure > summary,.feed-more > summary { cursor:pointer; color:#ddd; list-style:none; }
+.forecast-disclosure > summary::-webkit-details-marker,.feed-more > summary::-webkit-details-marker { display:none; }
+.forecast-disclosure > summary::after { content:'＋'; float:right; color:#aaa; }
+.forecast-disclosure[open] > summary::after { content:'−'; }
+.forecast-disclosure .forecast-section { margin-top:16px; }
+.feed-more { scroll-margin-top:72px; border:1px solid #ffffff20; border-radius:12px; padding:16px 18px; background:#ffffff04; }
+.feed-more > summary { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:16px; font-weight:600; }
+.feed-more > summary span { color:#999; font-size:12px; font-weight:400; text-align:right; }
+.feed-more[open] > summary { padding-bottom:14px; border-bottom:1px solid #ffffff16; }
+.feed-more-results { display:grid; }
+.feed-suggestion { padding:18px 2px; border-bottom:1px solid #ffffff16; }
+.feed-suggestion-kicker { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:#aaa; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.feed-relevant { color:#c7bbff; }
+.feed-suggestion-title { display:block; margin:8px 0 6px; border:0; padding:0; color:#eee; background:none; text-align:left; font-size:20px; line-height:1.35; }
+.feed-suggestion p { margin:0; color:#aaa; font-size:14px; line-height:1.55; }
+.feed-suggestion footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:12px; color:#aaa; font-size:12px; }
+.feed-suggestion footer .quiet-button { margin-left:auto; }
+.feed-more-toggle { justify-self:start; margin-top:14px; border:0; padding:8px 0; color:#d4cbff; background:none; font-size:14px; }
+.feed-more .sky-navigation-guide { margin:22px 0; }
+.feed-more .trip-suggestions { margin:22px 0 0; }
+@media (max-width:600px) {
+  .daily-focus { padding:19px; }
+  .daily-focus h3 { font-size:26px; }
+  .feed-briefing { padding:14px; }
+  .feed-briefing .briefing-overview { grid-template-columns:1fr; }
+  .feed-more { padding:14px; }
+  .equipment-filter::before { flex-basis:100%; }
+}
 .daily-focus { border:1px solid #b8adf64a; border-left:3px solid #b8adf6; border-radius:14px; padding:20px 22px 22px; margin:0 0 22px; background:linear-gradient(120deg,#b8adf610,transparent 72%); }
 .daily-picker { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; }
 .daily-picker button { border:0; border-radius:6px; color:#aaa; background:transparent; font-size:12px; padding:7px 10px; }
@@ -317,4 +388,52 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
   .city-list { max-height:min(32vh,220px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .city-list button { min-height:44px; }
   .sheet input[type='search'] { min-height:48px; font-size:16px; }
+}
+
+/* Atlas feed: one scan, one recommendation, and one expandable night list. */
+.equipment-filter { align-items:center; }
+.equipment-filter::before { content:'Your gear'; color:#aaa; font-size:12px; margin-right:4px; }
+.daily-focus { padding:24px; margin-bottom:18px; border-radius:12px; background:linear-gradient(118deg,#b8adf614,transparent 74%); }
+.daily-focus .briefing-heading { align-items:baseline; margin-bottom:18px; }
+.daily-focus .briefing-heading h2 { font-size:13px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.daily-focus h3 { margin:0 0 8px; font-size:30px; font-weight:500; letter-spacing:-.7px; }
+.daily-focus > p { max-width:68ch; margin:0; color:#bbb; line-height:1.65; }
+.focus-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:18px; }
+.focus-actions .quiet-button { min-height:42px; }
+.feed-briefing { padding:20px; border:1px solid #ffffff20; border-radius:12px; margin:0 0 18px; background:#ffffff04; }
+.feed-briefing > .briefing-heading h2 { font-size:15px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.feed-briefing .briefing-overview { grid-template-columns:1fr 1fr; gap:12px; }
+.feed-briefing .sky-scorecard,.feed-briefing .night-window { padding:16px; }
+.feed-briefing .sky-verdict { margin:10px 0 12px; }
+.feed-briefing .sky-verdict strong { font-size:21px; }
+.feed-briefing .sky-metrics dd { font-size:18px; }
+.feed-briefing .night-window dl { gap:11px; margin-top:13px; }
+.forecast-disclosure { margin-top:16px; border-top:1px solid #ffffff16; padding-top:14px; }
+.forecast-disclosure > summary,.feed-more > summary { cursor:pointer; color:#ddd; list-style:none; }
+.forecast-disclosure > summary::-webkit-details-marker,.feed-more > summary::-webkit-details-marker { display:none; }
+.forecast-disclosure > summary::after { content:'＋'; float:right; color:#aaa; }
+.forecast-disclosure[open] > summary::after { content:'−'; }
+.forecast-disclosure .forecast-section { margin-top:16px; }
+.feed-more { scroll-margin-top:72px; border:1px solid #ffffff20; border-radius:12px; padding:16px 18px; background:#ffffff04; }
+.feed-more > summary { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:16px; font-weight:600; }
+.feed-more > summary span { color:#999; font-size:12px; font-weight:400; text-align:right; }
+.feed-more[open] > summary { padding-bottom:14px; border-bottom:1px solid #ffffff16; }
+.feed-more-results { display:grid; }
+.feed-suggestion { padding:18px 2px; border-bottom:1px solid #ffffff16; }
+.feed-suggestion-kicker { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:#aaa; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.feed-relevant { color:#c7bbff; }
+.feed-suggestion-title { display:block; margin:8px 0 6px; border:0; padding:0; color:#eee; background:none; text-align:left; font-size:20px; line-height:1.35; }
+.feed-suggestion p { margin:0; color:#aaa; font-size:14px; line-height:1.55; }
+.feed-suggestion footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:12px; color:#aaa; font-size:12px; }
+.feed-suggestion footer .quiet-button { margin-left:auto; }
+.feed-more-toggle { justify-self:start; margin-top:14px; border:0; padding:8px 0; color:#d4cbff; background:none; font-size:14px; }
+.feed-more .sky-navigation-guide { margin:22px 0; }
+.feed-more .trip-suggestions { margin:22px 0 0; }
+@media (max-width:600px) {
+  .daily-focus { padding:19px; }
+  .daily-focus h3 { font-size:26px; }
+  .feed-briefing { padding:14px; }
+  .feed-briefing .briefing-overview { grid-template-columns:1fr; }
+  .feed-more { padding:14px; }
+  .equipment-filter::before { flex-basis:100%; }
 }
