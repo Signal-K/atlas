@@ -19,6 +19,18 @@ on:
       - '.github/workflows/xp-ledger.yml'
   push:
     branches: [master, 'cycle/**']
+    paths:
+      - 'src/lib/progress.ts'
+      - 'src/lib/xpLedger*.ts'
+      - 'src/lib/progressSnapshot.ts'
+      - 'src/components/ProgressCard.tsx'
+      - 'src/components/TrainingPathCard.tsx'
+      - 'src/components/mobile/SkyNightSheet.tsx'
+      - 'test/progress.test.mjs'
+      - 'test/xp-ledger.test.mjs'
+      - 'e2e/xp-ledger-sync.spec.ts'
+      - 'pocketbase/migrations/*xp_ledger*'
+      - '.github/workflows/xp-ledger.yml'
   workflow_dispatch: {}
 
 concurrency:
@@ -28,6 +40,9 @@ concurrency:
 jobs:
   xp-ledger:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
     permissions:
       contents: read
     steps:
@@ -38,7 +53,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -b
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:xp-ledger
         env:
           # Same test-mode Clerk pair the main CI uses: the Playwright setup
