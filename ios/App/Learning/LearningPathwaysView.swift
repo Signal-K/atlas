@@ -154,7 +154,7 @@ enum LearningPathwayPlanner {
 
     private static func observingDetail(interest: LearningInterest, equipment: Equipment, experience: LearningExperience) -> String {
         let time = experience == .new ? "10 minutes" : experience == .someNights ? "20 minutes" : "30 minutes"
-        switch interest {
+        return switch interest {
         case .moon: "Spend \(time) finding a crater or bright feature with your \(equipment.label.lowercased())."
         case .planets: "Use Tonight to find a bright planet, then notice its colour and steady light."
         case .meteors: "Let your eyes adapt, look away from bright lights and watch a broad patch of sky for \(time)."
