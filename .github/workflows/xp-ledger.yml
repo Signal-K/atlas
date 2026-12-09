@@ -40,6 +40,9 @@ concurrency:
 jobs:
   xp-ledger:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
     permissions:
       contents: read
     steps:
@@ -50,7 +53,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -b
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:xp-ledger
         env:
           # Same test-mode Clerk pair the main CI uses: the Playwright setup

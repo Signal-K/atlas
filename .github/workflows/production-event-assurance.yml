@@ -11,6 +11,9 @@ jobs:
   assurance:
     name: Production smoke, migrations, AI contract and event coverage
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
     environment: production
     permissions:
       contents: read
@@ -23,7 +26,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - name: Run deterministic unit coverage for today's event sources
         run: npm run test:unit
       - name: Run read-only production catalogue smoke

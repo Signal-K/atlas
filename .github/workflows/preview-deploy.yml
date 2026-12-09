@@ -5,6 +5,9 @@ name: Deploy Cloudflare Pages preview
 on:
   push:
     branches-ignore: [master, cycle/2026-11-30]
+    paths-ignore:
+      - 'ios/**'
+      - '.github/**'
   workflow_dispatch: {}
 
 concurrency:
@@ -14,6 +17,9 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host
     permissions:
       contents: read
       deployments: write
@@ -24,7 +30,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
       - run: npm test
         env:
           VITE_PB_URL: https://signal-k-pocketbase.fly.dev
