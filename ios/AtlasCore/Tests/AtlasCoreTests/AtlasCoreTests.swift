@@ -160,7 +160,7 @@ final class TonightPlannerTests: XCTestCase {
         }
         // 06 hours of 10% (evening) + 6 hours of 30% (morning) => 20% night average; daytime hours ignored.
         times += ["2026-10-02T12:00", "2026-10-03T12:00"]; cloud += [100, 100]; rain += [90, 90]
-        let json = ["timezone": "Australia/Perth", "daily": ["time": ["2026-10-02"], "cloud_cover_mean": [99], "precipitation_probability_mean": [90]],
+        let json = ["timezone": "Australia/Perth", "daily": ["time": ["2026-10-02"], "precipitation_probability_mean": [90]],
                     "hourly": ["time": times, "cloud_cover": cloud, "precipitation_probability": rain]] as [String: Any]
         let f = try ViewingForecastService.parse(JSONSerialization.data(withJSONObject: json))
         XCTAssertEqual(f.timeZone, "Australia/Perth")

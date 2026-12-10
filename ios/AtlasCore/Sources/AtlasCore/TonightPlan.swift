@@ -50,7 +50,8 @@ public struct StarPick: Identifiable, Equatable, Sendable {
 
     /// Hue a photographer will see: B-V colour index in plain words.
     public var colour: String {
-        switch star.colorIndex {
+        guard let colorIndex = star.colorIndex else { return "colour unknown" }
+        switch colorIndex {
         case ..<0: "blue-white"
         case ..<0.4: "white"
         case ..<0.8: "yellow-white"

@@ -2,6 +2,14 @@ import AtlasCore
 import Foundation
 import Observation
 
+enum ForecastFailureReason: String, Sendable {
+    case timeout
+    case networkError = "network_error"
+    case serviceResponse = "service_response"
+    case invalidResponse = "invalid_response"
+    case unknownError = "unknown_error"
+}
+
 /// Builds tonight's photography plan from the three things it needs: where you are, the sky-event
 /// calendar (PocketBase) and the cloud forecast (Open-Meteo). Stars, darkness and the Moon are
 /// computed on the device, so a failure of either network source degrades the plan rather than
@@ -20,6 +28,9 @@ final class TonightModel {
     /// Human-readable notes about sources that failed, shown where their data would have been.
     private(set) var eventsProblem: String?
     private(set) var weatherProblem: String?
+    /// Coarse failure category for UI diagnostics and privacy-safe analytics. Never includes URL,
+    /// coordinates, or the raw error string.
+    private(set) var forecastFailureReason: ForecastFailureReason?
     /// Kept so alerts can be planned from the same data the screen shows.
     private(set) var forecast: ViewingForecast?
     private(set) var allEvents: [SkyEvent] = []
@@ -47,6 +58,7 @@ final class TonightModel {
 
         eventsProblem = { if case .failure(let e) = fetchedEvents { return e.localizedDescription } else { return nil } }()
         weatherProblem = { if case .failure = fetchedForecast { return "Cloud forecast unavailable." } else { return nil } }()
+        forecastFailureReason = { if case .failure(let error) = fetchedForecast { Self.forecastFailure(error) } else { nil } }()
 
         let allEvents = (try? fetchedEvents.get()) ?? []
         self.allEvents = allEvents
@@ -58,6 +70,15 @@ final class TonightModel {
         plan = built
         upcoming = TonightPlanner.upcoming(allEvents, after: built.nightEnd, latitude: place.latitude, longitude: place.longitude)
         phase = .ready
+    }
+
+    private static func forecastFailure(_ error: Error) -> ForecastFailureReason {
+        if let urlError = error as? URLError {
+            return urlError.code == .timedOut ? .timeout : .networkError
+        }
+        if let serviceError = error as? PocketBaseError, case .http = serviceError { return .serviceResponse }
+        if error is DecodingError { return .invalidResponse }
+        return .unknownError
     }
 }
 

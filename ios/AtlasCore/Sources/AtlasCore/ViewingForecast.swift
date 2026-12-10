@@ -110,7 +110,7 @@ public enum ViewingForecastService {
         return ViewingForecast(nights: Array(nights), timeZone: p.timezone, hours: hours)
     }
 
-    public static func fetch(latitude: Double, longitude: Double, days: Int = 7, session: URLSession = .shared) async throws -> ViewingForecast {
+    static func request(latitude: Double, longitude: Double, days: Int = 7) -> URLRequest {
         var c = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         c.queryItems = [
             .init(name: "latitude", value: String(latitude)), .init(name: "longitude", value: String(longitude)),
@@ -121,6 +121,11 @@ public enum ViewingForecastService {
         ]
         var req = URLRequest(url: c.url!)
         req.timeoutInterval = 8
+        return req
+    }
+
+    public static func fetch(latitude: Double, longitude: Double, days: Int = 7, session: URLSession = .shared) async throws -> ViewingForecast {
+        let req = request(latitude: latitude, longitude: longitude, days: days)
         let (data, response) = try await session.data(for: req)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw PocketBaseError.http(status: http.statusCode) }
         return try parse(data, days: days)

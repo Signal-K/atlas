@@ -69,7 +69,7 @@ public struct VisibleObject: Identifiable, Equatable, Sendable {
 
 public enum SkyVisibility {
     public static let allObjects: [SkyObject] =
-        Catalog.stars.map { SkyObject(id: $0.id, name: $0.name, kind: .star, detail: $0.constellation, raHours: $0.raHours, decDeg: $0.decDeg, magnitude: $0.magnitude, sizeDeg: 0, colorIndex: $0.colorIndex) }
+        Catalog.stars.map { SkyObject(id: $0.id, name: $0.name, kind: .star, detail: $0.constellation, raHours: $0.raHours, decDeg: $0.decDeg, magnitude: $0.magnitude, sizeDeg: 0, colorIndex: $0.colorIndex ?? 0.6) }
         + Catalog.deepSky.map { SkyObject(id: $0.id, name: $0.name, kind: .deepSky, detail: $0.type, raHours: $0.raHours, decDeg: $0.decDeg, magnitude: $0.magnitude, sizeDeg: $0.sizeDeg, colorIndex: 0.6) }
 
     /// Whether `object` is worth listing for `equipment`. Extended objects (nebulae, galaxies) are

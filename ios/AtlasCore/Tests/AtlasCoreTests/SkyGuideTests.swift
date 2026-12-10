@@ -41,6 +41,69 @@ final class SkyGuideTests: XCTestCase {
         XCTAssertLessThan(moonlit.count, dark.count)
     }
 
+    func testDictionaryWindowFindsKnownTargetInNorthernAndSouthernHemispheres() throws {
+        let now = date("2026-12-10T12:00:00Z")
+        let m42 = try XCTUnwrap(Catalog.deepSky.first { $0.id == "m42" })
+        for observer in [(lat: 51.5, lon: -0.12, zone: TimeZone(identifier: "Europe/London")!),
+                         (lat: -31.95, lon: 115.86, zone: TimeZone(identifier: "Australia/Perth")!)] {
+            guard case let .found(window) = SkyVisibilityWindow.next(
+                raHours: m42.raHours, decDeg: m42.decDeg, after: now,
+                latitude: observer.lat, longitude: observer.lon, timeZone: observer.zone
+            ) else { return XCTFail("M42 should have a future dark window at both observers") }
+            XCTAssertLessThan(window.start, window.end)
+            XCTAssertLessThanOrEqual(Astro.sunAltitude(at: window.start, latitude: observer.lat, longitude: observer.lon), -6)
+            XCTAssertGreaterThanOrEqual(
+                Astro.horizontal(raHours: m42.raHours, decDeg: m42.decDeg, at: window.start,
+                                 latitude: observer.lat, longitude: observer.lon).altitudeDeg,
+                15
+            )
+        }
+    }
+
+    func testDictionaryWindowDistinguishesHorizonAltitudeAndNoDarkness() throws {
+        let now = date("2026-06-21T12:00:00Z")
+        let sirius = try XCTUnwrap(Catalog.stars.first { $0.id == "sirius" })
+        XCTAssertEqual(SkyVisibilityWindow.next(raHours: sirius.raHours, decDeg: sirius.decDeg, after: now,
+                                                latitude: nil, longitude: nil, timeZone: zone), .noLocation)
+
+        let polaris = try XCTUnwrap(Catalog.stars.first { $0.name == "Polaris" })
+        XCTAssertEqual(SkyVisibilityWindow.next(raHours: polaris.raHours, decDeg: polaris.decDeg, after: now,
+                                                latitude: -31.95, longitude: 115.86, timeZone: zone), .belowHorizon)
+
+        XCTAssertEqual(SkyVisibilityWindow.next(raHours: sirius.raHours, decDeg: sirius.decDeg, after: now,
+                                                latitude: 70, longitude: 0, timeZone: .gmt), .tooLow)
+
+        XCTAssertEqual(SkyVisibilityWindow.next(raHours: sirius.raHours, decDeg: sirius.decDeg, after: now,
+                                                latitude: 69.65, longitude: 18.96,
+                                                timeZone: TimeZone(identifier: "Europe/Oslo")!, maximumDays: 1), .noDarkWindow)
+    }
+
+    func testNativeDictionaryCatalogHasUniqueStableIDsAndIncludesAtlasBrightStarSet() {
+        XCTAssertEqual(Catalog.stars.count, 1630)
+        XCTAssertEqual(Catalog.deepSky.count, 112)
+        XCTAssertEqual(Set(Catalog.stars.map(\.id)).count, Catalog.stars.count)
+        XCTAssertEqual(Set(Catalog.deepSky.map(\.id)).count, Catalog.deepSky.count)
+    }
+
+    func testDictionaryEphemerisStillWorksWhenWeatherForecastFails() throws {
+        let now = date("2026-12-10T12:00:00Z")
+        let m42 = try XCTUnwrap(Catalog.deepSky.first { $0.id == "m42" })
+        XCTAssertThrowsError(try ViewingForecastService.parse(Data("not-json".utf8)))
+        guard case .found = SkyVisibilityWindow.next(raHours: m42.raHours, decDeg: m42.decDeg, after: now,
+                                                     latitude: 51.5, longitude: -0.12,
+                                                     timeZone: TimeZone(identifier: "Europe/London")!) else {
+            return XCTFail("Local ephemeris should still return a dark-sky window without weather data")
+        }
+    }
+
+    func testForecastRequestOnlyUsesSupportedDailyCloudAndRainFields() throws {
+        let request = ViewingForecastService.request(latitude: 51.5, longitude: -0.12)
+        let query = try XCTUnwrap(URLComponents(url: try XCTUnwrap(request.url), resolvingAgainstBaseURL: false)?.queryItems)
+        let parameters = Dictionary(uniqueKeysWithValues: query.map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(parameters["daily"], "cloud_cover_mean,precipitation_probability_mean")
+        XCTAssertTrue(parameters["hourly", default: ""].contains("cloud_cover"))
+    }
+
     func testHowToSeeIsSpecificToEquipmentAndDirection() {
         let o = SkyObject(id: "m13", name: "Hercules Globular Cluster", kind: .deepSky, detail: "globular cluster", raHours: 16.7, decDeg: 36.5, magnitude: 5.8, sizeDeg: 0.275, colorIndex: 0.6)
         let p = HorizontalPosition(altitudeDeg: 42, azimuthDeg: 270)
@@ -223,7 +286,7 @@ final class SkyGuideTests: XCTestCase {
     func testParsesHourlyForecastIntoRealInstants() throws {
         let json = """
         {"timezone":"Australia/Perth","utc_offset_seconds":28800,
-         "daily":{"time":["2026-10-04"],"cloud_cover_mean":[40],"precipitation_probability_mean":[10]},
+         "daily":{"time":["2026-10-04"],"precipitation_probability_mean":[10]},
          "hourly":{"time":["2026-10-04T21:00","2026-10-04T22:00"],"cloud_cover":[12,30],"cloud_cover_low":[1,2],"cloud_cover_high":[3,4],"precipitation_probability":[0,5]}}
         """
         let f = try ViewingForecastService.parse(Data(json.utf8), days: 1)
