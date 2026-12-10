@@ -28,7 +28,7 @@ async function navigatePrimary(page: import('@playwright/test').Page, name: stri
 test('feed saves into calendar, persists, and exposes event details', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.getByText('More targets and events', { exact: false }).click()
-  await page.getByRole('button', { name: 'Add to calendar', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Add An evening of shooting stars to calendar' }).click()
   await page.goto('/app/calendar')
   await expect(page.getByRole('button', { name: 'An evening of shooting stars', exact: true })).toBeVisible()
   await page.reload()
@@ -280,6 +280,7 @@ test('saved target additions and removals reconcile across devices', async ({ pa
     await route.fulfill({ json: { page: 1, perPage: 500, totalItems: tags.length, totalPages: 1, items: tags } })
   }
   await page.route('**/api/collections/atlas_tagged_events/records**', tagRoute)
+  await page.locator('#feed-more > summary').click()
   await page.getByRole('button', { name: 'Add An evening of shooting stars to calendar' }).click()
   await expect.poll(() => tags.length).toBe(1)
   const context = await browser.newContext()

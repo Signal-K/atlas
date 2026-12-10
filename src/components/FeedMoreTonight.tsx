@@ -75,7 +75,7 @@ export function FeedMoreTonight(props: Props) {
       <p>{event.description}</p>
       <footer><time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: city.timeZone })}</time>
         <button type="button" className="text-button" onClick={() => onOpen(event)}>Details</button>
-        <button type="button" className="quiet-button" disabled={pending !== null} onClick={() => onToggleSave(event)}>{saved.has(event.id) ? 'Saved' : 'Add to calendar'}</button>
+        <button type="button" className="quiet-button" aria-label={`${saved.has(event.id) ? 'Remove' : 'Add'} ${event.title} ${saved.has(event.id) ? 'from' : 'to'} calendar`} disabled={pending !== null} onClick={() => onToggleSave(event)}>{saved.has(event.id) ? 'Saved' : 'Add to calendar'}</button>
       </footer>
     </article>)}
     {items.length === 0 && <p className="empty-state">No additional targets or events match this gear and search.</p>}
