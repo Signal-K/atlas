@@ -2,8 +2,8 @@ import Foundation
 
 // IAU constellation names for Atlas's deep-sky targets, generated from the same
 // J2000 coordinates with astronomy-engine's constellation boundary lookup.
-enum DeepSkyConstellations {
-    static let byID: [String: String] = [
+public enum DeepSkyConstellations {
+    public static let byID: [String: String] = [
         "m1": "Taurus",
         "m2": "Aquarius",
         "m3": "Canes Venatici",
