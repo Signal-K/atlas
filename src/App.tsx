@@ -352,7 +352,7 @@ function Workspace() {
         {view === 'feed' ? <>
           <div className="equipment-filter" role="group" aria-label="Your gear">{GEAR_OPTIONS.map(({ value, label }) => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => chooseGear(value)}>{label}</button>)}</div>
           <DailyFocus city={city} equipment={equipment} onRecommendation={setFeaturedTarget} onOpenTarget={setDetail} onShowMore={revealMoreTonight} />
-          <FeedBriefing city={city} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
+          <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
           <details ref={feedMoreRef} className="feed-more" id="feed-more" open={feedMoreOpen} onToggle={event => setFeedMoreOpen(event.currentTarget.open)}>
             <summary>More targets and events <span>{loading ? 'Loading…' : 'Explore the rest of tonight’s sky'}</span></summary>
             {feedMoreOpen && <>
