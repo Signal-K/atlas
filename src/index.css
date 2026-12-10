@@ -114,12 +114,6 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .skill-node h2 { font-size:22px; margin:6px 0 10px; }
 .skill-node p { color:#aaa; line-height:1.7; }
 .skill-node .skill-status { font-size:12px; margin:0; }
-.history-month { margin:40px 0; }
-.history-month h2 { font-size:22px; }
-.history-entry { display:flex; gap:28px; padding:20px 0; border-bottom:1px solid #ffffff16; }
-.history-entry time { flex:0 0 60px; color:#aaa; font-size:13px; padding-top:3px; }
-.history-entry h3 { font-size:18px; font-weight:500; margin:0 0 8px; }
-.history-entry p { color:#aaa; font-size:14px; line-height:1.7; white-space:pre-line; }
 /* Feed data and collapsible navigation. */
 .atlas-workspace { --rail-width:224px; display:grid; grid-template-columns:var(--rail-width) minmax(0,1fr); }
 .workspace-rail { width:var(--rail-width); }
@@ -133,7 +127,6 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .rail-feed { color:#b8adf6; }
 .rail-journal { color:#e8b27c; }
 .rail-skills { color:#91cfa9; }
-.rail-history { color:#8fbae4; }
 .rail-settings { color:#d5a2d3; }
 .rail-button.active,.rail-button:hover { color:inherit; background:#ffffff0c; }
 .equipment-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:26px; }
@@ -192,12 +185,83 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
   .rail-collapsed .workspace-mark::before { font-size:16px; }
   .sky-scorecard,.night-window { padding:16px; }
 }
-.daily-focus { border-left:2px solid #b8adf6; padding:4px 0 16px 22px; margin:0 0 32px; }
+/* Phones and portrait tablets use a labeled disclosure instead of a fixed
+   desktop rail. At these widths the document gets the entire viewport. */
+.workspace-mobile-nav { display:none; }
+.mobile-primary-links[hidden] { display:none; }
+@media (max-width:900px) {
+  .atlas-workspace { display:block; }
+  .workspace-rail { display:none; }
+  .workspace-mobile-nav { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; min-height:60px; padding:0 20px; border-bottom:1px solid #ffffff16; background:#0a0a0af2; backdrop-filter:blur(12px); }
+  .mobile-workspace-mark { color:#f1f1f1; font-size:21px; font-weight:600; letter-spacing:-.8px; text-decoration:none; }
+  .mobile-menu-toggle { min-height:42px; padding:0 15px; border:1px solid #ffffff28; border-radius:8px; color:#ededed; background:#ffffff08; font-size:14px; }
+  .mobile-primary-links { position:absolute; top:calc(100% + 1px); left:12px; right:12px; display:grid; gap:4px; padding:10px; border:1px solid #ffffff20; border-radius:12px; background:#111; box-shadow:0 16px 42px #000a; }
+  .mobile-rail-button { display:flex; align-items:center; gap:13px; min-height:48px; padding:0 13px; border-radius:8px; color:#bbb; text-decoration:none; }
+  .mobile-rail-button.active,.mobile-rail-button:hover { color:#f5f5f5; background:#ffffff0c; }
+  .mobile-rail-button svg { width:20px; height:20px; flex:none; }
+  .atlas-workspace .workspace-document,.atlas-workspace .workspace-document-wide { grid-column:auto; width:100%; max-width:1100px; min-height:calc(100dvh - 60px); margin:0 auto; padding:86px 28px 60px; }
+  .document-tools { top:18px; left:28px; right:28px; }
+  .rail-collapsed { --rail-width:0px; }
+  .rail-collapsed .workspace-document,.rail-collapsed .workspace-document-wide { width:100%; margin:0 auto; }
+}
+@media (max-width:480px) {
+  .workspace-mobile-nav { min-height:56px; padding:0 16px; }
+  .atlas-workspace .workspace-document,.atlas-workspace .workspace-document-wide { min-height:calc(100dvh - 56px); padding:82px 18px 52px; }
+  .document-tools { top:16px; left:18px; right:18px; }
+  .document-search input { width:88px; }
+}
+.equipment-filter { align-items:center; }
+.equipment-filter::before { content:'Your gear'; color:#aaa; font-size:12px; margin-right:4px; }
+.daily-focus { padding:24px; margin-bottom:18px; border-radius:12px; background:linear-gradient(118deg,#b8adf614,transparent 74%); }
+.daily-focus .briefing-heading { align-items:baseline; margin-bottom:18px; }
+.daily-focus .briefing-heading h2 { font-size:13px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.daily-focus h3 { margin:0 0 8px; font-size:30px; font-weight:500; letter-spacing:-.7px; }
+.daily-focus > p { max-width:68ch; margin:0; color:#bbb; line-height:1.65; }
+.focus-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:18px; }
+.focus-actions .quiet-button { min-height:42px; }
+.feed-briefing { padding:20px; border:1px solid #ffffff20; border-radius:12px; margin:0 0 18px; background:#ffffff04; }
+.feed-briefing > .briefing-heading h2 { font-size:15px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.feed-briefing .briefing-overview { grid-template-columns:1fr 1fr; gap:12px; }
+.feed-briefing .sky-scorecard,.feed-briefing .night-window { padding:16px; }
+.feed-briefing .sky-verdict { margin:10px 0 12px; }
+.feed-briefing .sky-verdict strong { font-size:21px; }
+.feed-briefing .sky-metrics dd { font-size:18px; }
+.feed-briefing .night-window dl { gap:11px; margin-top:13px; }
+.forecast-disclosure { margin-top:16px; border-top:1px solid #ffffff16; padding-top:14px; }
+.forecast-disclosure > summary,.feed-more > summary { cursor:pointer; color:#ddd; list-style:none; }
+.forecast-disclosure > summary::-webkit-details-marker,.feed-more > summary::-webkit-details-marker { display:none; }
+.forecast-disclosure > summary::after { content:'＋'; float:right; color:#aaa; }
+.forecast-disclosure[open] > summary::after { content:'−'; }
+.forecast-disclosure .forecast-section { margin-top:16px; }
+.feed-more { scroll-margin-top:72px; border:1px solid #ffffff20; border-radius:12px; padding:16px 18px; background:#ffffff04; }
+.feed-more > summary { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:16px; font-weight:600; }
+.feed-more > summary span { color:#999; font-size:12px; font-weight:400; text-align:right; }
+.feed-more[open] > summary { padding-bottom:14px; border-bottom:1px solid #ffffff16; }
+.feed-more-results { display:grid; }
+.feed-suggestion { padding:18px 2px; border-bottom:1px solid #ffffff16; }
+.feed-suggestion-kicker { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:#aaa; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.feed-relevant { color:#c7bbff; }
+.feed-suggestion-title { display:block; margin:8px 0 6px; border:0; padding:0; color:#eee; background:none; text-align:left; font-size:20px; line-height:1.35; }
+.feed-suggestion p { margin:0; color:#aaa; font-size:14px; line-height:1.55; }
+.feed-suggestion footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:12px; color:#aaa; font-size:12px; }
+.feed-suggestion footer .quiet-button { margin-left:auto; }
+.feed-more-toggle { justify-self:start; margin-top:14px; border:0; padding:8px 0; color:#d4cbff; background:none; font-size:14px; }
+.feed-more .sky-navigation-guide { margin:22px 0; }
+.feed-more .trip-suggestions { margin:22px 0 0; }
+@media (max-width:600px) {
+  .daily-focus { padding:19px; }
+  .daily-focus h3 { font-size:26px; }
+  .feed-briefing { padding:14px; }
+  .feed-briefing .briefing-overview { grid-template-columns:1fr; }
+  .feed-more { padding:14px; }
+  .equipment-filter::before { flex-basis:100%; }
+}
+.daily-focus { border:1px solid #b8adf64a; border-left:3px solid #b8adf6; border-radius:14px; padding:20px 22px 22px; margin:0 0 22px; background:linear-gradient(120deg,#b8adf610,transparent 72%); }
 .daily-picker { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; }
 .daily-picker button { border:0; border-radius:6px; color:#aaa; background:transparent; font-size:12px; padding:7px 10px; }
 .daily-picker button[aria-pressed='true'] { background:#b8adf618; color:#d6ccff; }
-.daily-focus h3 { font-size:26px; font-weight:500; margin:16px 0 10px; }
-.daily-focus p { font-size:15px; color:#bbb; line-height:1.8; max-width:600px; }
+.daily-focus h3 { font-size:26px; font-weight:500; margin:12px 0 8px; letter-spacing:-.45px; }
+.daily-focus p { font-size:15px; color:#ccc; line-height:1.7; max-width:600px; margin:0 0 12px; }
 .daily-focus time { font-size:13px; color:#ddd; }
 .daily-focus > small { display:block; margin-top:12px; font-size:11px; color:#999; }
 .lesson { padding:22px 0; border-top:1px solid #ffffff20; }
@@ -257,7 +321,7 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .component-preview { min-width: 0; padding: 1rem; border: 1px dashed #ffffff38; border-radius: 12px; }
 .component-preview > h2 { margin: 0 0 .75rem; font-size: 1rem; color: var(--muted, #aaa); }
 .az-sheet-backdrop { position:fixed; inset:0; z-index:20; background:#0009; backdrop-filter:blur(3px); }
-.az-sheet { position:fixed; z-index:21; inset:auto 0 0; width:min(720px,100%); max-height:min(88dvh,900px); margin:0 auto; overflow:auto; padding:0 22px max(24px,env(safe-area-inset-bottom)); color:#ededed; background:#151515; border:1px solid #ffffff20; border-bottom:0; border-radius:18px 18px 0 0; box-shadow:0 -16px 60px #0008; }
+.az-sheet { position:fixed; z-index:21; inset:auto 0 0; width:min(720px,100%); max-height:min(88dvh,900px); margin:0 auto; overflow:auto; padding:0 22px max(24px,env(safe-area-inset-bottom)); color:#ededed; background:#151515; border:1px solid #ffffff20; border-bottom:0; border-radius:18px 18px 0 0; box-shadow:0 -16px 60px #0008; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 .az-sheet-header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 0 14px; margin-bottom:16px; background:#151515; border-bottom:1px solid #ffffff18; z-index:1; }
 .az-sheet-header strong { font-size:19px; }
 .az-sheet-body { display:flex; flex-direction:column; gap:18px; }
@@ -292,3 +356,84 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 @media (max-width:600px) { .trip-suggestion { align-items: flex-start; flex-direction: column; } .component-workbench-controls { display: grid; } }
 .location-picker .source-credit { display:block; border:0; margin:16px 0 0; padding:0; }
 .location-error { color:#eabca4; font-size:13px; line-height:1.7; }
+
+/* The single Journal timeline keeps photos, past-night entries, and linked
+   events together instead of splitting the same records across two pages. */
+.journal-month { margin:0 0 36px; }
+.journal-month > h2 { margin:0 0 18px; color:#b9b1e9; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+.journal-entry-kind { display:inline-block; margin:2px 8px 0 0; color:#d4b8ff !important; }
+
+/* Keep the feed's newest "what to see" guidance prominent, with calmer,
+   consistent spacing between the forecast and event list below it. */
+.feed-briefing { margin:0 0 28px; padding:22px; border:1px solid #ffffff20; border-radius:14px; background:#ffffff06; }
+.feed-briefing > .briefing-heading h2 { font-size:21px; font-weight:600; letter-spacing:-.35px; }
+.briefing-overview { gap:12px; }
+.sky-scorecard,.night-window { border-radius:10px; background:#0b0b0bc9; }
+.forecast-section,.tonight-targets { margin-top:24px; }
+.trip-suggestions { margin:0 0 30px; }
+.upcoming-heading { margin:28px 0 14px; padding-top:22px; border-top:1px solid #ffffff18; }
+@media (max-width:600px) {
+  .feed-briefing { padding:16px; margin-bottom:24px; }
+  .daily-focus { padding:16px; }
+  .daily-focus .briefing-heading { align-items:flex-start; flex-direction:column; gap:5px; }
+  .daily-focus .briefing-heading h2 { font-size:18px; }
+  .equipment-filter { gap:6px; }
+  .equipment-filter button { padding:8px 10px; font-size:12px; }
+  .journal-month { margin-bottom:28px; }
+  .journal-month .journal-entry { padding-bottom:22px; margin-bottom:22px; }
+  /* iOS Safari's layout viewport may stay tall while its keyboard covers the
+     visual viewport. Anchor the dialog to the visible region and let the
+     result list scroll independently so async matches cannot move the input. */
+  .sheet { position:fixed; top:calc(var(--atlas-visual-top, 0px) + 12px); left:50%; bottom:auto; transform:translateX(-50%); margin:0; max-height:calc(var(--atlas-visual-height, 100dvh) - 24px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .city-list { max-height:min(32vh,220px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .city-list button { min-height:44px; }
+  .sheet input[type='search'] { min-height:48px; font-size:16px; }
+}
+
+/* Atlas feed: one scan, one recommendation, and one expandable night list. */
+.equipment-filter { align-items:center; }
+.equipment-filter::before { content:'Your gear'; color:#aaa; font-size:12px; margin-right:4px; }
+.daily-focus { padding:24px; margin-bottom:18px; border-radius:12px; background:linear-gradient(118deg,#b8adf614,transparent 74%); }
+.daily-focus .briefing-heading { align-items:baseline; margin-bottom:18px; }
+.daily-focus .briefing-heading h2 { font-size:13px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.daily-focus h3 { margin:0 0 8px; font-size:30px; font-weight:500; letter-spacing:-.7px; }
+.daily-focus > p { max-width:68ch; margin:0; color:#bbb; line-height:1.65; }
+.focus-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:18px; }
+.focus-actions .quiet-button { min-height:42px; }
+.feed-briefing { padding:20px; border:1px solid #ffffff20; border-radius:12px; margin:0 0 18px; background:#ffffff04; }
+.feed-briefing > .briefing-heading h2 { font-size:15px; font-weight:650; letter-spacing:.02em; text-transform:uppercase; }
+.feed-briefing .briefing-overview { grid-template-columns:1fr 1fr; gap:12px; }
+.feed-briefing .sky-scorecard,.feed-briefing .night-window { padding:16px; }
+.feed-briefing .sky-verdict { margin:10px 0 12px; }
+.feed-briefing .sky-verdict strong { font-size:21px; }
+.feed-briefing .sky-metrics dd { font-size:18px; }
+.feed-briefing .night-window dl { gap:11px; margin-top:13px; }
+.forecast-disclosure { margin-top:16px; border-top:1px solid #ffffff16; padding-top:14px; }
+.forecast-disclosure > summary,.feed-more > summary { cursor:pointer; color:#ddd; list-style:none; }
+.forecast-disclosure > summary::-webkit-details-marker,.feed-more > summary::-webkit-details-marker { display:none; }
+.forecast-disclosure > summary::after { content:'＋'; float:right; color:#aaa; }
+.forecast-disclosure[open] > summary::after { content:'−'; }
+.forecast-disclosure .forecast-section { margin-top:16px; }
+.feed-more { scroll-margin-top:72px; border:1px solid #ffffff20; border-radius:12px; padding:16px 18px; background:#ffffff04; }
+.feed-more > summary { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:16px; font-weight:600; }
+.feed-more > summary span { color:#999; font-size:12px; font-weight:400; text-align:right; }
+.feed-more[open] > summary { padding-bottom:14px; border-bottom:1px solid #ffffff16; }
+.feed-more-results { display:grid; }
+.feed-suggestion { padding:18px 2px; border-bottom:1px solid #ffffff16; }
+.feed-suggestion-kicker { display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:#aaa; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.feed-relevant { color:#c7bbff; }
+.feed-suggestion-title { display:block; margin:8px 0 6px; border:0; padding:0; color:#eee; background:none; text-align:left; font-size:20px; line-height:1.35; }
+.feed-suggestion p { margin:0; color:#aaa; font-size:14px; line-height:1.55; }
+.feed-suggestion footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:12px; color:#aaa; font-size:12px; }
+.feed-suggestion footer .quiet-button { margin-left:auto; }
+.feed-more-toggle { justify-self:start; margin-top:14px; border:0; padding:8px 0; color:#d4cbff; background:none; font-size:14px; }
+.feed-more .sky-navigation-guide { margin:22px 0; }
+.feed-more .trip-suggestions { margin:22px 0 0; }
+@media (max-width:600px) {
+  .daily-focus { padding:19px; }
+  .daily-focus h3 { font-size:26px; }
+  .feed-briefing { padding:14px; }
+  .feed-briefing .briefing-overview { grid-template-columns:1fr; }
+  .feed-more { padding:14px; }
+  .equipment-filter::before { flex-basis:100%; }
+}
