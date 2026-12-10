@@ -411,7 +411,7 @@ struct SkyDictionaryView: View {
     private func matchesTimeFilter(_ object: DictionaryObject, now: Date, tonightEnd: Date, weekEnd: Date) -> Bool {
         guard timeFilter != .any else { return true }
         guard let visibility = visibilityByID[object.id], let window = visibility.window else { return isCalculatingVisibility }
-        switch timeFilter {
+        return switch timeFilter {
         case .any: true
         case .tonight: window.start < tonightEnd
         case .week: window.start < weekEnd
