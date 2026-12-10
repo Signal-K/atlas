@@ -24,11 +24,15 @@ enum Analytics {
     static func identify(userID: String?, entitled: Bool? = nil) {
         guard enabled else { return }
         if let userID {
+            PostHogSDK.shared.register(["platform": "ios_native"])
             var props: [String: Any] = [:]
             if let entitled { props["entitled"] = entitled }
             PostHogSDK.shared.identify(userID, userProperties: props)
         } else {
             PostHogSDK.shared.reset()
+            // Reset also clears super-properties. Restore the native platform marker for the
+            // next anonymous/guest event after logout.
+            PostHogSDK.shared.register(["platform": "ios_native"])
         }
     }
 
@@ -59,5 +63,9 @@ enum Analytics {
         case checkInOpened = "check_in_opened"
         case checkInCompleted = "check_in_completed"
         case checkInFailed = "check_in_failed"
+        case dictionaryOpened = "dictionary_opened"
+        case dictionaryObjectOpened = "dictionary_object_opened"
+        case dictionaryFilterChanged = "dictionary_filter_changed"
+        case dictionaryVisibilityResult = "dictionary_visibility_result"
     }
 }

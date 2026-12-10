@@ -146,7 +146,8 @@ struct SkyDome: View, Animatable {
             for (star, pos) in sky.stars where pos.altitudeDeg > 0 {
                 let p = point(pos)
                 let d = max(2, 7.5 - 1.5 * min(max(star.magnitude, -1.5), 3))
-                let tint: Color = star.colorIndex < 0.2 ? Color(red: 0.8, green: 0.88, blue: 1) : star.colorIndex < 0.8 ? .white : Color(red: 1, green: 0.78, blue: 0.55)
+                let colorIndex = star.colorIndex ?? 0.6
+                let tint: Color = colorIndex < 0.2 ? Color(red: 0.8, green: 0.88, blue: 1) : colorIndex < 0.8 ? .white : Color(red: 1, green: 0.78, blue: 0.55)
                 if star.id == selected { ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 12, y: p.y - 12, width: 24, height: 24)), with: .color(Color(red: 0.70, green: 0.66, blue: 1)), lineWidth: 2) }
                 ctx.fill(Path(ellipseIn: CGRect(x: p.x - d / 2, y: p.y - d / 2, width: d, height: d)), with: .color(tint))
                 if star.magnitude < 1.4 || star.id == selected {

@@ -1,7 +1,7 @@
 import Foundation
 
-// Generated from src/data/brightStars.ts (V <= 2.25, curated proper names, companion duplicates
-// dropped) and src/data/messierCatalog.ts plus the web's extra showpieces. Coordinates are J2000.
+// Generated from the complete Atlas bright-star catalog plus src/data/messierCatalog.ts
+// and the web's extra showpieces. Coordinates are J2000.
 
 public struct Star: Identifiable, Equatable, Sendable {
     public let id: String
@@ -11,7 +11,7 @@ public struct Star: Identifiable, Equatable, Sendable {
     public let decDeg: Double
     public let magnitude: Double
     /// B-V colour index: negative blue-white, ~0.6 sun-like yellow, >1.2 orange-red.
-    public let colorIndex: Double
+    public let colorIndex: Double?
 }
 
 public struct DeepSkyObject: Identifiable, Equatable, Sendable {
@@ -25,71 +25,7 @@ public struct DeepSkyObject: Identifiable, Equatable, Sendable {
 }
 
 public enum Catalog {
-    public static let stars: [Star] = [
-        Star(id: "sirius", name: "Sirius", constellation: "Canis Major", raHours: 6.75247, decDeg: -16.71611, magnitude: -1.46, colorIndex: 0),
-        Star(id: "canopus", name: "Canopus", constellation: "Carina", raHours: 6.39919, decDeg: -52.69583, magnitude: -0.72, colorIndex: 0.15),
-        Star(id: "arcturus", name: "Arcturus", constellation: "Boötes", raHours: 14.26103, decDeg: 19.1825, magnitude: -0.04, colorIndex: 1.23),
-        Star(id: "rigil-kentaurus", name: "Rigil Kentaurus", constellation: "Centaurus", raHours: 14.65997, decDeg: -60.83528, magnitude: -0.01, colorIndex: 0.71),
-        Star(id: "vega", name: "Vega", constellation: "Lyra", raHours: 18.61564, decDeg: 38.78361, magnitude: 0.03, colorIndex: 0),
-        Star(id: "capella", name: "Capella", constellation: "Auriga", raHours: 5.27817, decDeg: 45.99806, magnitude: 0.08, colorIndex: 0.8),
-        Star(id: "rigel", name: "Rigel", constellation: "Orion", raHours: 5.24231, decDeg: -8.20167, magnitude: 0.12, colorIndex: -0.03),
-        Star(id: "procyon", name: "Procyon", constellation: "Canis Minor", raHours: 7.65503, decDeg: 5.225, magnitude: 0.38, colorIndex: 0.42),
-        Star(id: "achernar", name: "Achernar", constellation: "Eridanus", raHours: 1.62858, decDeg: -57.23667, magnitude: 0.46, colorIndex: -0.16),
-        Star(id: "betelgeuse", name: "Betelgeuse", constellation: "Orion", raHours: 5.91953, decDeg: 7.40694, magnitude: 0.5, colorIndex: 1.85),
-        Star(id: "hadar", name: "Hadar", constellation: "Centaurus", raHours: 14.06372, decDeg: -60.37306, magnitude: 0.61, colorIndex: -0.23),
-        Star(id: "altair", name: "Altair", constellation: "Aquila", raHours: 19.84639, decDeg: 8.86833, magnitude: 0.77, colorIndex: 0.22),
-        Star(id: "aldebaran", name: "Aldebaran", constellation: "Taurus", raHours: 4.59867, decDeg: 16.50917, magnitude: 0.85, colorIndex: 1.54),
-        Star(id: "antares", name: "Antares", constellation: "Scorpius", raHours: 16.49011, decDeg: -26.43194, magnitude: 0.96, colorIndex: 1.83),
-        Star(id: "spica", name: "Spica", constellation: "Virgo", raHours: 13.41989, decDeg: -11.16139, magnitude: 0.98, colorIndex: -0.23),
-        Star(id: "pollux", name: "Pollux", constellation: "Gemini", raHours: 7.75525, decDeg: 28.02611, magnitude: 1.14, colorIndex: 1),
-        Star(id: "fomalhaut", name: "Fomalhaut", constellation: "Piscis Austrinus", raHours: 22.96086, decDeg: -29.62222, magnitude: 1.16, colorIndex: 0.09),
-        Star(id: "bet-cru", name: "Mimosa", constellation: "Crux", raHours: 12.79533, decDeg: -59.68861, magnitude: 1.25, colorIndex: -0.23),
-        Star(id: "deneb", name: "Deneb", constellation: "Cygnus", raHours: 20.69053, decDeg: 45.28028, magnitude: 1.25, colorIndex: 0.09),
-        Star(id: "acrux", name: "Acrux", constellation: "Crux", raHours: 12.44331, decDeg: -63.09917, magnitude: 1.33, colorIndex: -0.24),
-        Star(id: "regulus", name: "Regulus", constellation: "Leo", raHours: 10.13953, decDeg: 11.96722, magnitude: 1.35, colorIndex: -0.11),
-        Star(id: "adhara", name: "Adhara", constellation: "Canis Major", raHours: 6.97708, decDeg: -28.97222, magnitude: 1.5, colorIndex: -0.21),
-        Star(id: "gacrux", name: "Gacrux", constellation: "Crux", raHours: 12.51942, decDeg: -57.11333, magnitude: 1.63, colorIndex: 1.59),
-        Star(id: "35lam-sco", name: "Shaula", constellation: "Scorpius", raHours: 17.56014, decDeg: -37.10389, magnitude: 1.63, colorIndex: -0.22),
-        Star(id: "bellatrix", name: "Bellatrix", constellation: "Orion", raHours: 5.41886, decDeg: 6.34972, magnitude: 1.64, colorIndex: -0.22),
-        Star(id: "elnath", name: "Elnath", constellation: "Taurus", raHours: 5.43819, decDeg: 28.6075, magnitude: 1.65, colorIndex: -0.13),
-        Star(id: "miaplacidus", name: "Miaplacidus", constellation: "Carina", raHours: 9.22, decDeg: -69.71722, magnitude: 1.68, colorIndex: 0),
-        Star(id: "alnilam", name: "Alnilam", constellation: "Orion", raHours: 5.60356, decDeg: -1.20194, magnitude: 1.7, colorIndex: -0.19),
-        Star(id: "alnair", name: "Alnair", constellation: "Grus", raHours: 22.13722, decDeg: -46.96111, magnitude: 1.74, colorIndex: -0.13),
-        Star(id: "alioth", name: "Alioth", constellation: "Ursa Major", raHours: 12.90047, decDeg: 55.95972, magnitude: 1.77, colorIndex: -0.02),
-        Star(id: "gam2vel", name: "Regor", constellation: "Vela", raHours: 8.15889, decDeg: -47.33667, magnitude: 1.78, colorIndex: -0.22),
-        Star(id: "mirfak", name: "Mirfak", constellation: "Perseus", raHours: 3.40539, decDeg: 49.86111, magnitude: 1.79, colorIndex: 0.48),
-        Star(id: "dubhe", name: "Dubhe", constellation: "Ursa Major", raHours: 11.06214, decDeg: 61.75083, magnitude: 1.79, colorIndex: 1.07),
-        Star(id: "25del-cma", name: "Wezen", constellation: "Canis Major", raHours: 7.13986, decDeg: -26.39333, magnitude: 1.84, colorIndex: 0.68),
-        Star(id: "kaus-australis", name: "Kaus Australis", constellation: "Sagittarius", raHours: 18.40286, decDeg: -34.38472, magnitude: 1.85, colorIndex: -0.03),
-        Star(id: "avior", name: "Avior", constellation: "Carina", raHours: 8.37522, decDeg: -59.50972, magnitude: 1.86, colorIndex: 1.28),
-        Star(id: "alkaid", name: "Alkaid", constellation: "Ursa Major", raHours: 13.79233, decDeg: 49.31333, magnitude: 1.86, colorIndex: -0.19),
-        Star(id: "sargas", name: "Sargas", constellation: "Scorpius", raHours: 17.622, decDeg: -42.99778, magnitude: 1.87, colorIndex: 0.4),
-        Star(id: "menkalinan", name: "Menkalinan", constellation: "Auriga", raHours: 5.99214, decDeg: 44.9475, magnitude: 1.9, colorIndex: 0.03),
-        Star(id: "alp-tra", name: "Atria", constellation: "Triangulum Australe", raHours: 16.81108, decDeg: -69.02778, magnitude: 1.92, colorIndex: 1.44),
-        Star(id: "24gam-gem", name: "Alhena", constellation: "Gemini", raHours: 6.62853, decDeg: 16.39917, magnitude: 1.93, colorIndex: 0),
-        Star(id: "alp-pav", name: "Peacock", constellation: "Pavo", raHours: 20.42747, decDeg: -56.735, magnitude: 1.94, colorIndex: -0.2),
-        Star(id: "del-vel", name: "Alsephina", constellation: "Vela", raHours: 8.74506, decDeg: -54.70833, magnitude: 1.96, colorIndex: 0.04),
-        Star(id: "2bet-cma", name: "Mirzam", constellation: "Canis Major", raHours: 6.37833, decDeg: -17.95583, magnitude: 1.98, colorIndex: -0.23),
-        Star(id: "castor", name: "Castor", constellation: "Gemini", raHours: 7.57667, decDeg: 31.88833, magnitude: 1.98, colorIndex: 0.03),
-        Star(id: "30alp-hya", name: "Alphard", constellation: "Hydra", raHours: 9.45978, decDeg: -8.65861, magnitude: 1.98, colorIndex: 1.44),
-        Star(id: "13alp-ari", name: "Hamal", constellation: "Aries", raHours: 2.11956, decDeg: 23.4625, magnitude: 2, colorIndex: 1.15),
-        Star(id: "1alp-umi", name: "Polaris", constellation: "Ursa Minor", raHours: 2.53019, decDeg: 89.26417, magnitude: 2.02, colorIndex: 0.6),
-        Star(id: "34sig-sgr", name: "Nunki", constellation: "Sagittarius", raHours: 18.92108, decDeg: -26.29667, magnitude: 2.02, colorIndex: -0.22),
-        Star(id: "16bet-cet", name: "Diphda", constellation: "Cetus", raHours: 0.7265, decDeg: -17.98667, magnitude: 2.04, colorIndex: 1.02),
-        Star(id: "50zet-ori", name: "Alnitak", constellation: "Orion", raHours: 5.67931, decDeg: -1.94278, magnitude: 2.05, colorIndex: -0.21),
-        Star(id: "21alp-and", name: "Alpheratz", constellation: "Andromeda", raHours: 0.13981, decDeg: 29.09056, magnitude: 2.06, colorIndex: -0.11),
-        Star(id: "43bet-and", name: "Mirach", constellation: "Andromeda", raHours: 1.16219, decDeg: 35.62056, magnitude: 2.06, colorIndex: 1.58),
-        Star(id: "53kap-ori", name: "Saiph", constellation: "Orion", raHours: 5.79594, decDeg: -9.66972, magnitude: 2.06, colorIndex: -0.17),
-        Star(id: "5the-cen", name: "Menkent", constellation: "Centaurus", raHours: 14.11139, decDeg: -36.37, magnitude: 2.06, colorIndex: 1.01),
-        Star(id: "7bet-umi", name: "Kochab", constellation: "Ursa Minor", raHours: 14.84508, decDeg: 74.15556, magnitude: 2.08, colorIndex: 1.47),
-        Star(id: "55alp-oph", name: "Rasalhague", constellation: "Ophiuchus", raHours: 17.58225, decDeg: 12.56, magnitude: 2.08, colorIndex: 0.15),
-        Star(id: "bet-gru", name: "Tiaki", constellation: "Grus", raHours: 22.71114, decDeg: -46.88472, magnitude: 2.1, colorIndex: 1.6),
-        Star(id: "26bet-per", name: "Algol", constellation: "Perseus", raHours: 3.13614, decDeg: 40.95556, magnitude: 2.12, colorIndex: -0.05),
-        Star(id: "94bet-leo", name: "Denebola", constellation: "Leo", raHours: 11.81767, decDeg: 14.57194, magnitude: 2.14, colorIndex: 0.09),
-        Star(id: "gam-cen", name: "Muhlifain", constellation: "Centaurus", raHours: 12.69194, decDeg: -48.95972, magnitude: 2.17, colorIndex: -0.01),
-        Star(id: "37gam-cyg", name: "Sadr", constellation: "Cygnus", raHours: 20.37047, decDeg: 40.25667, magnitude: 2.2, colorIndex: 0.68),
-    ]
-
+    public static let stars: [Star] = BrightStarCatalog.stars
     public static let deepSky: [DeepSkyObject] = [
         DeepSkyObject(id: "m1", name: "Crab Nebula", type: "supernova remnant", raHours: 5.57555, decDeg: 22.01447, magnitude: 8.4, sizeDeg: 0.1333),
         DeepSkyObject(id: "m2", name: "M2", type: "globular cluster", raHours: 21.5575, decDeg: -0.82331, magnitude: 6.25, sizeDeg: 0.14),
