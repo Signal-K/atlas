@@ -1,0 +1,20 @@
+/* Shared Atlas account and sign-in theme tokens. */
+:root {
+  --house-night: #070b18;
+  --house-panel: #101a33;
+  --house-ink: #e9edf8;
+  --house-muted: #aeb9cf;
+  --house-line: rgba(213, 225, 255, 0.19);
+  --house-field-line: #7f8db0;
+  --house-blue: #92b7ff;
+  --house-accent: #d3ff8d;
+  --house-accent-hover: #ecffbf;
+  --house-accent-ink: #11192c;
+  --house-danger: #ff9b8f;
+  --house-font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --house-font-serif: Georgia, 'Times New Roman', serif;
+  --house-font-mono: ui-monospace, SFMono-Regular, monospace;
+  --house-sky: radial-gradient(circle at 70% 28%, rgba(110, 147, 255, 0.25), transparent 6%),
+    radial-gradient(circle at 58% 43%, rgba(86, 95, 236, 0.28), transparent 30%),
+    linear-gradient(145deg, #0d1734, #080b17 72%);
+}
