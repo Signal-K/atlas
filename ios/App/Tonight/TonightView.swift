@@ -12,7 +12,9 @@ struct TonightView: View {
     @State var model: TonightModel
     let notifications: NotificationManager
     let router: NotificationRouter
+    let savedTargets: SavedSkyTargetState
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var drift = 0.0
     @State private var detail: DetailItem?
     @State private var showSettings = false
@@ -32,6 +34,7 @@ struct TonightView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         offsetReader
                         header
+                        if model.showingSavedData { savedSkyStatus }
                         if let plan = model.plan, model.phase == .ready { feed(plan) } else { Skeleton() }
                     }
                     .padding(.horizontal, 16).padding(.bottom, 40)
@@ -47,14 +50,12 @@ struct TonightView: View {
                     if let i = args.firstIndex(of: "-AtlasScrollTo"), i + 1 < args.count {
                         Task { try? await Task.sleep(for: .milliseconds(600)); proxy.scrollTo(args[i + 1], anchor: .top) }
                     }
-                    Task { await notifications.scheduleLocalFallback(plan: model.plan, upcoming: model.upcoming) }
                     applyPendingRoute(proxy)
                 }
                 .onChange(of: router.changeToken) { _, _ in applyPendingRoute(proxy) }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { topBar }
-        .task(id: skyPass.isEntitled) { await reload() }
+        .task(id: refreshKey) { if scenePhase == .active { await reload() } }
         // `-AtlasOpenSkyPass` (testing / screenshots): present the Sky Pass sheet on arrival.
         .task { if ProcessInfo.processInfo.arguments.contains("-AtlasOpenSkyPass") { try? await Task.sleep(for: .seconds(1)); showSkyPass = true } }
         // `-AtlasOpenSky` / `-AtlasOpenSettings` / `-AtlasOpenCheckIn` (testing / screenshots): open those screens once the plan is ready.
@@ -101,7 +102,6 @@ struct TonightView: View {
                     .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
             }
         }
-        .onChange(of: model.phase) { _, phase in if phase == .ready { Task { await rescheduleAlerts() } } }
     }
 
     private func cameraPlan(for item: DetailItem) -> CameraPlan {
@@ -118,38 +118,59 @@ struct TonightView: View {
         AlertRefresh.schedule()
     }
 
+    private var refreshKey: String {
+        "\(scenePhase):\(session.userID ?? "guest"):\(skyPass.isEntitled):\(session.offlineSkyPassEligible)"
+    }
+
     private func reload() async {
-        await model.load(horizonDays: SkyPass.horizonDays(entitled: skyPass.isEntitled))
+        await model.load(horizonDays: SkyPass.horizonDays(entitled: skyPass.isEntitled),
+                         offlineDays: SkyPass.offlineHorizonDays(entitled: session.offlineSkyPassEligible))
+        guard !Task.isCancelled else { return }
+        if model.forecast != nil, !model.showingSavedData {
+            await notifications.scheduleLocalFallback(plan: model.plan, upcoming: model.upcoming)
+            await rescheduleAlerts()
+        }
+    }
+
+    private var savedSkyStatus: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Showing saved or on-device sky data", systemImage: "arrow.down.circle")
+                .font(.subheadline.weight(.semibold))
+            if let city = model.place?.name { Text(city).font(.subheadline) }
+            if let date = model.lastSavedEventsAt {
+                Text("Calendar saved \(date.formatted(date: .abbreviated, time: .shortened))")
+            }
+            if let date = model.lastSavedForecastAt, model.forecast != nil {
+                Text("Forecast saved \(date.formatted(date: .abbreviated, time: .shortened)). It may be out of date.")
+            } else if model.forecast == nil {
+                Text("No current cloud forecast. Sky positions are calculated on this device.")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(Brand.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 12)
+        .accessibilityIdentifier("saved-sky-status")
     }
 
     // MARK: Chrome
 
-    private var topBar: some View {
-        HStack(spacing: 10) {
-            AtlasMark(size: 34)
-            Text("Atlas").font(.display(21)).foregroundStyle(Brand.ink)
-            Spacer()
+    private var header: some View {
+        AtlasPageHeader(
+            title: model.place.map { "Tonight in \($0.name)" } ?? "Tonight",
+            eyebrow: "Atlas",
+            subtitle: model.place?.isFallback == true ? "Location is off, so this is a default city." : nil
+        ) {
             Button { Haptics.tap(); showSettings = true } label: {
-                Image(systemName: "gearshape").font(.system(size: 18, weight: .medium)).foregroundStyle(Brand.ink)
-                    .frame(width: 44, height: 44).background(Brand.surface, in: Circle()).overlay(Circle().strokeBorder(Brand.line))
+                Image(systemName: "gearshape")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 44, height: 44)
+                    .background(Brand.surface, in: Circle())
+                    .overlay(Circle().strokeBorder(Brand.line))
             }
             .accessibilityLabel("Settings")
         }
-        .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(.bar.opacity(0.92))
-        .overlay(alignment: .bottom) { Rectangle().fill(Brand.line).frame(height: 1) }
-    }
-
-    /// Just the place. The date is on the phone's status bar and in every event row, so it isn't repeated here.
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(model.place.map { "Tonight in \($0.name)" } ?? "Tonight").font(.serif(30)).foregroundStyle(Brand.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if model.place?.isFallback == true {
-                Label("Location is off, so this is a default city", systemImage: "location.slash").font(.system(size: 15)).foregroundStyle(Brand.muted)
-            }
-        }
-        .padding(.top, 16).padding(.bottom, 12)
     }
 
     // MARK: Feed
@@ -161,6 +182,8 @@ struct TonightView: View {
             VerdictCard(plan: plan, weatherProblem: model.weatherProblem).feedEntrance()
             SkyEntryCard(equipment: settings.equipment ?? .phone, count: visibleCount(plan)) { Haptics.tap(); showSky = true }.feedEntrance()
         }
+        SavedSkyTargetsSection(tonight: model, savedTargets: savedTargets, accountID: session.userID,
+                               extended: showAllTargets || showAllUpcoming)
         bestShotSection(plan)
         if let equipment = settings.equipment, equipment != .phone {
             DeepSkyTonightSection(plan: plan, equipment: equipment)

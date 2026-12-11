@@ -33,9 +33,17 @@ import { getPreferredEventTypes } from './lib/eventPreferences'
 import { storeGear } from './lib/deepSkyTonight'
 import { FeedMoreTonight } from './components/FeedMoreTonight'
 import { SkyNavigationGuide } from './components/SkyNavigationGuide'
+import type { DictionaryTarget } from './lib/objectDictionary'
+import { changeSyncedTarget, isTargetSyncStorageChange, readSavedTargets, readSyncedTargetIDs, syncSavedTargets, toggleSavedTarget } from './lib/dictionarySavedTargets'
+import { dictionaryTargetTransport } from './lib/dictionaryTargetTransport'
 
-type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'settings'
+const ObjectDictionary = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.ObjectDictionary })))
+const DictionaryTargetDetails = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.DictionaryTargetDetails })))
+const SavedDictionaryTargets = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.SavedDictionaryTargets })))
+
+type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'settings' | 'dictionary'
 const paths: Record<IconName, string> = {
+  dictionary: 'M4 20V4h7l1 2 1-2h7v16h-7l-1 2-1-2H4z M12 6v16 M7 8h2 M15 8h2',
   skills: 'M12 3v6 M5 14v6 M19 14v6 M5 14V9h14v5 M9 3h6',
   settings: 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
   feed: 'M5 5h14v14H5z',
@@ -86,6 +94,7 @@ function Sheet({ title, children, close }: { title: string; children: ReactNode;
 }
 const NAV_ITEMS: { to: string; name: string; icon: IconName }[] = [
   { to: '/app/hub', name: 'Feed', icon: 'feed' },
+  { to: '/app/dictionary', name: 'Dictionary', icon: 'dictionary' },
   { to: '/app/journal', name: 'Journal', icon: 'journal' },
   { to: '/app/skills', name: 'Skills tree', icon: 'skills' },
   { to: '/app/settings', name: 'Settings', icon: 'settings' },
@@ -158,6 +167,47 @@ function Workspace() {
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null)
   const days = eventLookaheadDays(Boolean(user?.entitled))
   const scopeId = user?.id ?? 'local'
+  const [objectDetail, setObjectDetail] = useState<DictionaryTarget | null>(null)
+  const readTargetScope = (scope: string) => scope === 'local' ? readSavedTargets(scope) : readSyncedTargetIDs(scope)
+  const [savedTargets, setSavedTargets] = useState(() => ({ scope: scopeId, ids: readTargetScope(scopeId) }))
+  const targetIds = savedTargets.scope === scopeId ? savedTargets.ids : readTargetScope(scopeId)
+  const syncTargets = useRef<() => void>(() => {})
+  useEffect(() => {
+    let mounted = true
+    setObjectDetail(null)
+    const refresh = () => { if (mounted) setSavedTargets({ scope: scopeId, ids: readTargetScope(scopeId) }) }
+    const sync = () => {
+      if (scopeId !== 'local' && navigator.onLine) {
+        void syncSavedTargets(scopeId, dictionaryTargetTransport(scopeId)).catch(() => {}).finally(refresh)
+      }
+    }
+    syncTargets.current = sync
+    refresh()
+    sync()
+    const onStorage = (event: StorageEvent) => { if (isTargetSyncStorageChange(scopeId, event)) refresh() }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', sync)
+    window.addEventListener('online', sync)
+    const refreshTimer = window.setInterval(sync, 30_000)
+    return () => {
+      mounted = false
+      syncTargets.current = () => {}
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('online', sync)
+      window.clearInterval(refreshTimer)
+    }
+  }, [scopeId])
+  function toggleDictionaryTarget(id: string) {
+    try {
+      const ids = scopeId === 'local' ? toggleSavedTarget(scopeId, id) : changeSyncedTarget(scopeId, id)
+      setSavedTargets({ scope: scopeId, ids })
+      syncTargets.current()
+      setMessage('')
+    } catch {
+      setMessage('Could not save this change. Check whether this browser allows site storage.')
+    }
+  }
   const appliedLocation = useRef('')
   const [syncPending, setSyncPending] = useState(0)
   useEffect(() => {
@@ -223,7 +273,7 @@ function Workspace() {
   const category = new URLSearchParams(search).get('category')
   // Keep old shared /app/history links working while giving every observation
   // one player-facing home and one presentation.
-  const view = pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' || pathname === '/app/history' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
+  const view = pathname === '/app/dictionary' ? 'dictionary' : pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' || pathname === '/app/history' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
 
   useEffect(() => {
     let active = true
@@ -318,7 +368,7 @@ function Workspace() {
     setEntries(notes)
   }
 
-  const title = view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
+  const title = view === 'dictionary' ? 'Sky Dictionary' : view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
   const journalEntries = entries.filter(entry => `${entry.targetName} ${entry.note} ${entry.locationLabel}`.toLowerCase().includes(query.toLowerCase()))
   const journalMonths = new Map<string, ObservationLogEntry[]>()
   for (const entry of journalEntries) {
@@ -342,20 +392,25 @@ function Workspace() {
 
     </nav>
     <Suspense fallback={<p className="empty-state" role="status">Loading…</p>}><main className={`workspace-document ${view === 'collections' ? 'workspace-document-wide' : ''}`}>
-      <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button><label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
+      <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button>{view !== 'dictionary' && <label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label>}</div>
       <header className="document-heading"><h1>{title}</h1>{view === 'journal' && <div className="journal-actions"><button type="button" className="quiet-button" onClick={() => setComposeOpen(true)}>Add entry</button><button type="button" className="quiet-button" onClick={() => setPastCheckInOpen(true)}>Check in to a past night</button></div>}</header>
+      {view === 'dictionary' && <label className="dictionary-search">
+        <Icon name="search" /><input ref={searchRef} type="search" aria-label="Search the Sky Dictionary" placeholder="Search names, aliases or constellations" value={query} onChange={event => setQuery(event.target.value)} />
+      </label>}
       {message && <p className="workspace-message" role="status">{message}</p>}
-      {view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
+      {view === 'dictionary' ? <ObjectDictionary city={city} query={query} saved={targetIds} onOpen={setObjectDetail} /> : view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
         const count = events.filter(event => item.kinds.includes(event.kind)).length
         return <button type="button" className="collection-tile" key={item.id} onClick={() => navigate(`/app/hub?category=${item.id}`)}><strong>{item.label}</strong><footer><span className="tile-mark" aria-hidden="true">✦</span><span>{count} {count === 1 ? 'event' : 'events'}</span></footer></button>
       })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
         {view === 'feed' ? <>
           <div className="equipment-filter" role="group" aria-label="Your gear">{GEAR_OPTIONS.map(({ value, label }) => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => chooseGear(value)}>{label}</button>)}</div>
           <DailyFocus city={city} equipment={equipment} onRecommendation={setFeaturedTarget} onOpenTarget={setDetail} onShowMore={revealMoreTonight} />
+          {targetIds.length > 0 && <SavedDictionaryTargets ids={targetIds} city={city} onOpen={setObjectDetail} />}
           <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
           <details ref={feedMoreRef} className="feed-more" id="feed-more" open={feedMoreOpen} onToggle={event => setFeedMoreOpen(event.currentTarget.open)}>
             <summary>More targets and events <span>{loading ? 'Loading…' : 'Explore the rest of tonight’s sky'}</span></summary>
             {feedMoreOpen && <>
+              {targetIds.length > 0 && <SavedDictionaryTargets ids={targetIds} city={city} onOpen={setObjectDetail} extended />}
               <FeedMoreTonight city={city} equipment={equipment} events={filtered} featuredTarget={featuredTarget} preferredValues={preferredValues} query={query} saved={saved} pending={pending} onOpen={event => { trackEvent('Event details opened', { event_id: event.id, kind: event.kind }); setDetail(event) }} onToggleSave={event => void toggleSave(event)} />
               <SkyNavigationGuide />
               <TripSuggestions city={city} entitled={Boolean(user?.entitled)} onUpgrade={() => void upgrade()} />
@@ -372,6 +427,7 @@ function Workspace() {
       </>}
     </main></Suspense>
     {locationOpen && <Sheet title="Your location" close={() => setLocationOpen(false)}><Suspense fallback={<p role="status">Loading location search…</p>}><LocationPicker onSelect={place => { setManualLocation(place); setWorkspaceValue(scopeId, 'preference:location', place); setLocationOpen(false) }} /></Suspense></Sheet>}
+    {objectDetail && <Sheet title={objectDetail.name} close={() => setObjectDetail(null)}><Suspense fallback={<p role="status">Loading target…</p>}><DictionaryTargetDetails target={objectDetail} city={city} saved={targetIds.includes(objectDetail.id)} onToggle={() => toggleDictionaryTarget(objectDetail.id)} /></Suspense>{message && <p role="alert">{message}</p>}</Sheet>}
     {detail && <Sheet title={detail.title} close={() => setDetail(null)}><p className="detail-date">{new Date(detail.startsAt).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short', timeZone: city.timeZone })}</p>{detail.imageUrl && <img className="detail-image" src={detail.imageUrl} alt="" />}<p className="detail-description">{detail.description || 'Viewing details will appear here as they become available.'}</p><button type="button" className="quiet-button" disabled={pending !== null} onClick={() => void toggleSave(detail)}>{saved.has(detail.id) ? 'Remove from calendar' : 'Add to calendar'}</button></Sheet>}
     {composeOpen && <Sheet title="New journal entry" close={() => setComposeOpen(false)}><form onSubmit={event => void addNote(event)}><label>What did you observe?<input name="title" required maxLength={200} /></label><label>Notes<textarea name="note" rows={6} maxLength={10000} /></label><button type="submit" className="quiet-button" disabled={pending !== null}>{pending === 'journal' ? 'Saving…' : 'Save entry'}</button></form></Sheet>}
     <PastCheckInSheet open={pastCheckInOpen} onClose={() => setPastCheckInOpen(false)} currentLocation={city} onUpgradeClick={() => { setPastCheckInOpen(false); navigate('/app/settings') }} onSaved={() => void refreshJournal()} />

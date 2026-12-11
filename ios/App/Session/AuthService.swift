@@ -15,8 +15,13 @@ protocol AuthService: Sendable {
     func register(email: String, password: String) async throws -> AuthIdentity
     /// Validates a stored token; throws `AuthFailure.expired` when it is no longer good.
     func restore(token: String) async throws -> AuthIdentity
+    func useToken(_ token: String?)
     /// Permanently deletes the signed-in account (App Store guideline 5.1.1(v)).
     func deleteAccount(userID: String, token: String) async throws
+}
+
+extension AuthService {
+    func useToken(_ token: String?) {}
 }
 
 /// User-facing auth failures. Everything shown on the welcome screen comes through here.
@@ -61,14 +66,18 @@ struct LiveAuthService: AuthService {
     }
 
     func restore(token: String) async throws -> AuthIdentity {
-        client.token = token
-        do { return try identity(from: try await client.authRefresh()) }
-        catch {
-            let failure = AuthFailure.map(error)
-            if failure == .expired { client.token = nil }
-            throw failure
-        }
+        // Do not mutate the shared client's credentials while an old restore is in flight.
+        let validator = PocketBaseClient(baseURL: client.baseURL)
+        validator.token = token
+        do {
+            let record = try await validator.authRefresh()
+            guard let refreshed = validator.token else { throw AuthFailure.expired }
+            return identity(from: record, token: refreshed)
+        } catch let error as AuthFailure { throw error }
+        catch { throw AuthFailure.map(error) }
     }
+
+    func useToken(_ token: String?) { client.token = token }
 
     func deleteAccount(userID: String, token: String) async throws {
         client.token = token
@@ -79,7 +88,11 @@ struct LiveAuthService: AuthService {
 
     private func identity(from record: PocketBaseRecord) throws -> AuthIdentity {
         guard let token = client.token else { throw AuthFailure.expired }
-        return AuthIdentity(
+        return identity(from: record, token: token)
+    }
+
+    private func identity(from record: PocketBaseRecord, token: String) -> AuthIdentity {
+        AuthIdentity(
             userID: record.id, email: record.fields["email"]?.stringValue ?? "", token: token,
             entitled: record.fields["entitled"]?.boolValue ?? false)
     }

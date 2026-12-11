@@ -1,5 +1,6 @@
 import { pb } from './pocketbase'
 import { trackEvent } from './analytics'
+import { TARGET_OP_PREFIX } from './dictionarySavedTargets'
 
 type Cell = { value: unknown; changedAt: string; dirty: boolean }
 type State = Record<string, Cell>
@@ -36,7 +37,7 @@ export function syncWorkspaceState(userId: string): Promise<void> {
       for (const lesson of completedLessons(userId)) if (!state[`lesson:${lesson}`]) state[`lesson:${lesson}`] = { value: true, changedAt: new Date().toISOString(), dirty: true }
       write(userId, state)
       const collection = pb.collection('atlas_workspace_state')
-      const records = await collection.getFullList({ filter: pb.filter('user = {:user}', { user: userId }), requestKey: null })
+      const records = await collection.getFullList({ filter: pb.filter('user = {:user} && key !~ {:targetPrefix}', { user: userId, targetPrefix: TARGET_OP_PREFIX }), requestKey: null })
       if (!ownsSession(userId)) return
       const remote = new Map(records.map(record => [String(record.key), record]))
       const merged = read(userId)

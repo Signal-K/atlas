@@ -87,6 +87,60 @@ final class AtlasFlowTests: XCTestCase {
         shot("after-sign-out")
     }
 
+    func testSavedCalendarAppearsAfterOfflineRelaunch() {
+        launch(["-AtlasFixtureSignedIn", "-AtlasEquipment", "phone", "-AtlasFixtures"])
+        dismissPrompts()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 8))
+        let loadingSaved = app.staticTexts["Showing saved or on-device sky data"]
+        let fresh = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loadingSaved)
+        XCTAssertEqual(XCTWaiter.wait(for: [fresh], timeout: 15), .completed)
+        app.terminate()
+        launch(["-AtlasFixtureSignedIn", "-AtlasEquipment", "phone", "-AtlasFixtureError"])
+        dismissPrompts()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 8))
+        let savedCalendar = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Calendar saved")).firstMatch
+        XCTAssertTrue(savedCalendar.waitForExistence(timeout: 8))
+        let guide = app.tabBars.buttons["Sky Guide"]
+        XCTAssertTrue(guide.isHittable)
+        guide.tap()
+        XCTAssertTrue(app.staticTexts["Sky dictionary"].waitForExistence(timeout: 8))
+    }
+
+    func testDictionaryTargetCanBeSavedAndRemovedFromTonight() {
+        launch(["-AtlasFixtureSignedIn", "-AtlasEquipment", "phone", "-AtlasFixtures"])
+        dismissPrompts()
+        let tabs = app.tabBars
+        XCTAssertTrue(tabs.buttons["Sky Guide"].waitForExistence(timeout: 8))
+        tabs.buttons["Sky Guide"].tap()
+        let dictionary = app.scrollViews.firstMatch
+        dictionary.swipeDown()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        search.tap()
+        search.typeText("The Moon")
+        let moon = app.buttons["dictionary-object-body-moon"]
+        XCTAssertTrue(moon.waitForExistence(timeout: 8))
+        moon.tap()
+
+        let save = app.buttons["dictionary-save-to-feed"]
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        if save.label == "Remove from feed" { save.tap() }
+        XCTAssertEqual(save.label, "Add to my feed")
+        save.tap()
+        XCTAssertEqual(save.label, "Remove from feed")
+        app.buttons["Done"].tap()
+
+        tabs.buttons["Tonight"].tap()
+        let savedMoon = app.buttons["tonight-saved-target-body-moon"]
+        for _ in 0..<4 where !savedMoon.isHittable { app.swipeUp() }
+        XCTAssertTrue(savedMoon.isHittable)
+        savedMoon.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        save.tap()
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+        XCTAssertFalse(savedMoon.exists)
+    }
+
     func testGuestReachesTonight() {
         launchAtWelcome(["-AtlasFixtureAuth", "-AtlasFixtures", "-AtlasEquipment", "phone"])
         let guest = app.buttons["Just look at the sky"]

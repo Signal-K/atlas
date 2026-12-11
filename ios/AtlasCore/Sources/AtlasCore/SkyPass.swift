@@ -42,6 +42,8 @@ public enum SkyPass {
     /// How far ahead the Coming up feed looks. Mirrors the web tiers: 14 days free, 90 with Sky Pass.
     public static let freeHorizonDays = 14
     public static let passHorizonDays = 90
+    public static func offlineHorizonDays(entitled: Bool) -> Int { entitled ? 7 : 3 }
+
     public static func horizonDays(entitled: Bool) -> Int { entitled ? passHorizonDays : freeHorizonDays }
 
     /// The `appAccountToken` attached to every purchase for an Atlas user. Derived (not stored) as

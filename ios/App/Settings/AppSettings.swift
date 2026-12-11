@@ -1,6 +1,28 @@
 import AtlasCore
 import Foundation
 import Observation
+import SwiftUI
+
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
 
 /// Local account preferences: observing profile and alert choices for this device.
 /// A missing quiz answer is how first launch (or an unconfigured account) is detected.
@@ -12,12 +34,18 @@ final class AppSettings {
         static let learningInterests = "atlas.learning.interests"
         static let clearNights = "atlas.alerts.clearNights"
         static let events = "atlas.alerts.events"
+        static let appearance = "atlas.appearance"
     }
 
     private let defaults: UserDefaults
     private var activeProfileID = "guest"
     private let arguments: [String]
     let device: DeviceProfile
+
+    // Appearance belongs to this device, not to the signed-in profile.
+    var appearance: AppearanceMode {
+        didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
+    }
 
     var equipment: Equipment? {
         didSet { defaults.set(equipment?.rawValue, forKey: profileKey("equipment")) }
@@ -43,6 +71,7 @@ final class AppSettings {
         self.defaults = defaults
         self.device = device
         self.arguments = arguments
+        appearance = defaults.string(forKey: Key.appearance).flatMap(AppearanceMode.init(rawValue:)) ?? .system
         equipment = nil
         learningExperience = nil
         learningInterests = []

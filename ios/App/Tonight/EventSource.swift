@@ -52,19 +52,26 @@ struct Place: Equatable, Sendable {
 /// permission is denied or no fix arrives, so Tonight is never blank.
 @MainActor final class CoreLocationSource: NSObject, LocationSource, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
-    private var continuation: CheckedContinuation<CLLocation?, Never>?
+    private var waiters: [CheckedContinuation<CLLocation?, Never>] = []
+    private var requestID: UUID?
 
     func current() async -> Place {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         let location: CLLocation? = await withCheckedContinuation { c in
-            continuation = c
+            waiters.append(c)
+            guard requestID == nil else { return }
+            let id = UUID()
+            requestID = id
             switch manager.authorizationStatus {
             case .notDetermined: manager.requestWhenInUseAuthorization()
             case .denied, .restricted: finish(nil)
             default: manager.requestLocation()
             }
-            Task { try? await Task.sleep(for: .seconds(8)); finish(nil) }
+            Task {
+                try? await Task.sleep(for: .seconds(8))
+                if requestID == id { finish(nil) }
+            }
         }
         guard let location else { return .fallback() }
         let mark = (try? await CLGeocoder().reverseGeocodeLocation(location))?.first
@@ -74,8 +81,10 @@ struct Place: Equatable, Sendable {
     }
 
     private func finish(_ location: CLLocation?) {
-        continuation?.resume(returning: location)
-        continuation = nil
+        requestID = nil
+        let pending = waiters
+        waiters.removeAll()
+        for waiter in pending { waiter.resume(returning: location) }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {

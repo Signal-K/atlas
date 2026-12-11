@@ -28,11 +28,12 @@ struct ProfileView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                header
+                AtlasPageHeader(title: "Profile", eyebrow: "Account",
+                                subtitle: "Your account, progress, and Sky Pass status.")
                 content
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.bottom, 28)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
@@ -64,19 +65,6 @@ struct ProfileView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This permanently deletes your account and synced Atlas data across mobile and web. It cannot be undone.")
-        }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Kicker(text: "Account")
-            Text("Profile")
-                .font(.serif(30))
-                .foregroundStyle(Brand.ink)
-                .accessibilityAddTraits(.isHeader)
-            Text("Your account, progress, and Sky Pass status.")
-                .font(.system(size: 15))
-                .foregroundStyle(Brand.muted)
         }
     }
 

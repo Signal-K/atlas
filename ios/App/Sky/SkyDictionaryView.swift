@@ -1,4 +1,5 @@
 import AtlasCore
+import Observation
 import SwiftUI
 
 private enum DictionaryObjectDescriptions {
@@ -129,6 +130,8 @@ private struct DictionaryObject: Identifiable, Sendable {
         return (bodies + stars + deepSky).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }()
 
+    static let byID = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
     var searchText: String {
         ([name, id, kind, constellation ?? ""] + aliases).joined(separator: " ")
     }
@@ -240,6 +243,8 @@ private struct DictionaryVisibility: Sendable {
 
 struct SkyDictionaryView: View {
     let tonight: TonightModel
+    let savedTargets: SavedSkyTargetState
+    let accountID: String?
 
     @State private var query = ""
     @State private var typeFilter: String?
@@ -281,14 +286,8 @@ struct SkyDictionaryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("YOUR NIGHT SKY")
-                            .font(.mono(11)).tracking(1.4).foregroundStyle(Brand.violet)
-                        Text("Sky dictionary")
-                            .font(.serif(30)).foregroundStyle(Brand.ink)
-                        Text("Explore Atlas's star, planet and deep-sky catalog. Visibility uses local sky geometry; cloud forecasts are shown separately.")
-                            .font(.subheadline).foregroundStyle(Brand.muted)
-                    }
+                    AtlasPageHeader(title: "Sky dictionary", eyebrow: "Your night sky",
+                                    subtitle: "Explore stars, planets and deep-sky objects. Visibility uses local sky geometry; cloud forecasts are shown separately.")
 
                     filterControls
 
@@ -322,6 +321,7 @@ struct SkyDictionaryView: View {
                                     DictionaryObjectCard(object: object, visibility: visibilityByID[object.id], timeZone: tonight.place?.timeZone ?? .current)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("dictionary-object-\(object.id)")
                             }
                         }
                     }
@@ -334,7 +334,10 @@ struct SkyDictionaryView: View {
                     }
                     .font(.caption2).foregroundStyle(Brand.muted).padding(.vertical, 8)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
             }
             .background(Brand.bg.ignoresSafeArea())
             .searchable(text: $query, prompt: "Search names, aliases, types, constellations")
@@ -349,7 +352,8 @@ struct SkyDictionaryView: View {
                 DictionaryObjectDetail(object: object, visibility: visibilityByID[object.id], timeZone: tonight.place?.timeZone ?? .current,
                                        locationName: tonight.place?.name, isFallbackLocation: tonight.place?.isFallback ?? false,
                                        forecastAvailable: tonight.forecast != nil,
-                                       forecastFailureReason: tonight.forecastFailureReason)
+                                       forecastFailureReason: tonight.forecastFailureReason,
+                                       isSaved: savedTargets.binding(for: object.id, accountID: accountID))
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
@@ -503,6 +507,7 @@ private struct DictionaryObjectDetail: View {
     let isFallbackLocation: Bool
     let forecastAvailable: Bool
     let forecastFailureReason: ForecastFailureReason?
+    @Binding var isSaved: Bool
 
     var body: some View {
         NavigationStack {
@@ -514,6 +519,17 @@ private struct DictionaryObjectDetail: View {
                         Text([object.constellation, magnitudeText].compactMap { $0 }.joined(separator: " · "))
                             .font(.subheadline).foregroundStyle(Brand.muted)
                     }
+
+                    Button {
+                        isSaved.toggle()
+                    } label: {
+                        Label(isSaved ? "Remove from feed" : "Add to my feed",
+                              systemImage: isSaved ? "bookmark.fill" : "bookmark")
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Brand.violet)
+                    .accessibilityIdentifier("dictionary-save-to-feed")
+                    .accessibilityHint(isSaved ? "Removes this object from Tonight." : "Adds this object to your saved targets in Tonight.")
 
                     Text(object.description).font(.body).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
 
@@ -577,6 +593,157 @@ private struct DictionaryObjectDetail: View {
             Spacer()
             Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
         }
+    }
+}
+
+
+/// Shared between the dictionary and Tonight, so both views change immediately on a save.
+@Observable @MainActor
+final class SavedSkyTargetState {
+    private let store = SavedCatalogTargets()
+    private var recent: [String: [String]] = [:]
+    private var refreshing: Set<String> = []
+    private weak var session: SessionStore?
+    private var client: PocketBaseClient?
+
+    private func scope(_ id: String?) -> String { id.map { "account.\($0)" } ?? "guest" }
+
+    func ids(for accountID: String?) -> [String] {
+        if let cached = recent[scope(accountID)] { return cached }
+        if let accountID { return store.syncState(accountID: accountID).ids }
+        return store.ids(for: nil)
+    }
+
+    func binding(for id: String, accountID: String?) -> Binding<Bool> {
+        Binding(get: { self.ids(for: accountID).contains(id) },
+                set: { self.setSaved($0, id: id, accountID: accountID) })
+    }
+
+    func setSaved(_ saved: Bool, id: String, accountID: String?) {
+        guard let accountID else {
+            store.setSaved(saved, id: id, accountID: nil)
+            recent[scope(nil)] = store.ids(for: nil)
+            return
+        }
+        var local = store.syncState(accountID: accountID)
+        local.edit(id: id, saved: saved)
+        store.saveSyncState(local, accountID: accountID)
+        recent[scope(accountID)] = local.ids
+        Task { await sync(accountID: accountID) }
+    }
+
+    func connect(session: SessionStore, client: PocketBaseClient) {
+        self.session = session
+        self.client = client
+    }
+
+    func sync(accountID: String) async {
+        guard let client, let session, let token = session.bearerToken,
+              session.userID == accountID, client.token == token,
+              refreshing.insert(accountID).inserted else { return }
+        defer { refreshing.remove(accountID) }
+        func stillOwns() -> Bool {
+            !Task.isCancelled && session.userID == accountID && session.bearerToken == token && client.token == token
+        }
+        do {
+            let remote = try await client.catalogTargetOperations(accountID: accountID)
+            guard stillOwns() else { return }
+            var local = store.syncState(accountID: accountID)
+            local.merge(remote)
+            store.saveSyncState(local, accountID: accountID)
+            recent[scope(accountID)] = local.ids
+            let received = Set(remote.map(\.key))
+            for (id, operation) in local.pending {
+                guard stillOwns() else { return }
+                if !received.contains(operation.key) && local.latest[id]?.key == operation.key {
+                    try await client.putCatalogTargetOperation(operation, accountID: accountID)
+                }
+                guard stillOwns() else { return }
+                var current = store.syncState(accountID: accountID)
+                current.acknowledge(id: id, key: operation.key)
+                store.saveSyncState(current, accountID: accountID)
+            }
+        } catch {
+            // Keep local state and queued edits when auth or the network is unavailable.
+        }
+    }
+}
+
+struct SavedSkyTargetsSection: View {
+    let tonight: TonightModel
+    let savedTargets: SavedSkyTargetState
+    let accountID: String?
+    let extended: Bool
+
+    @State private var expanded = false
+    @State private var selected: DictionaryObject?
+
+    private var objects: [DictionaryObject] { savedTargets.ids(for: accountID).compactMap { DictionaryObject.byID[$0] } }
+
+    var body: some View {
+        if !objects.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHead(kicker: "Saved targets", trailing: "\(objects.count) saved")
+                    .accessibilityIdentifier("tonight-saved-targets")
+                ForEach(expanded || extended ? objects : Array(objects.prefix(3))) { object in
+                    Button { selected = object } label: {
+                        HStack(spacing: 12) {
+                            IconTile(symbol: object.symbol)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(object.name).font(.headline).foregroundStyle(Brand.ink)
+                                Text("Minimum: \(object.minimumEquipment.dictionaryLabel)")
+                                    .font(.caption).foregroundStyle(Brand.muted)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(Brand.muted)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .brandCard()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("tonight-saved-target-\(object.id)")
+                }
+                if objects.count > 3, !extended {
+                    ExpandButton(title: expanded ? "Show fewer saved targets" : "Show all \(objects.count) saved targets",
+                                 expanded: expanded) {
+                        withAnimation(.smooth(duration: 0.25)) { expanded.toggle() }
+                    }
+                    .accessibilityIdentifier("tonight-expand-saved-targets")
+                }
+            }
+            .padding(.top, 16)
+            .sheet(item: $selected) { object in
+                SavedSkyTargetDetail(tonight: tonight, object: object,
+                                     isSaved: savedTargets.binding(for: object.id, accountID: accountID))
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+        }
+    }
+}
+
+private struct SavedSkyTargetDetail: View {
+    let tonight: TonightModel
+    let object: DictionaryObject
+    @Binding var isSaved: Bool
+    @State private var visibility: DictionaryVisibility?
+
+    var body: some View {
+        DictionaryObjectDetail(object: object, visibility: visibility, timeZone: tonight.place?.timeZone ?? .current,
+                               locationName: tonight.place?.name, isFallbackLocation: tonight.place?.isFallback ?? false,
+                               forecastAvailable: tonight.forecast != nil, forecastFailureReason: tonight.forecastFailureReason,
+                               isSaved: $isSaved)
+            .task {
+                let now = Date()
+                let place = tonight.place
+                let forecast = tonight.forecast
+                let reason = tonight.forecastFailureReason
+                let result = await Task.detached(priority: .userInitiated) {
+                    DictionaryVisibility.calculate(object, now: now, place: place, forecast: forecast, failureReason: reason)
+                }.value
+                if !Task.isCancelled { visibility = result }
+            }
     }
 }
 

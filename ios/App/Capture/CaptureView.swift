@@ -16,10 +16,8 @@ struct CaptureView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SectionHead(kicker: "Capture")
-                    Text("Upload a sky photo, keep EXIF context, and optionally identify objects in-frame.")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Brand.muted)
+                    AtlasPageHeader(title: "Capture",
+                                    subtitle: "Upload a sky photo, keep EXIF context, and optionally identify objects in-frame.")
 
                     photoSection
                     metadataSection
@@ -29,9 +27,10 @@ struct CaptureView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
             }
             .background(Brand.bg.ignoresSafeArea())
-            .navigationTitle("Capture")
             .sheet(isPresented: $showCamera) {
                 CameraImagePicker { image in
                     model.ingestSelectedImage(image, originalData: image.jpegData(compressionQuality: 1))

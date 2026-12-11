@@ -41,6 +41,7 @@ struct AtlasApp: App {
                 client: Self.client,
                 notifications: notifications,
                 router: notificationRouter)
+            .preferredColorScheme(settings.appearance.colorScheme)
             .task {
                 await MainActor.run {
                     appDelegate.notificationManager = notifications

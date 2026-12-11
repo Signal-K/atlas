@@ -20,7 +20,19 @@ final class SessionStore {
     private(set) var warp: Double = 0
 
     private let service: AuthService
+    private var restoreAttempt: UUID?
+    private var entitlementCheckedAt: Double?
     private let tokenKey = "pb.token", emailKey = "pb.email", userKey = "pb.uid", entitledKey = "pb.entitled"
+
+    private let entitlementCheckedKey = "pb.entitlementChecked"
+
+    /// Bound the existing cached account entitlement when it cannot be rechecked.
+    var offlineSkyPassEligible: Bool {
+        guard userID != nil, isEntitled,
+              let checked = entitlementCheckedAt else { return false }
+        let age = Date().timeIntervalSince1970 - checked
+        return age >= 0 && age < 7 * 24 * 60 * 60
+    }
 
     /// The Atlas account id (PocketBase `users` id); nil for guests.
     private(set) var userID: String?
@@ -47,16 +59,24 @@ final class SessionStore {
         let cachedEmail = Keychain.read(emailKey) ?? ""
         // Offline launches keep what the account last said, so a paid user isn't locked out on a plane.
         userID = Keychain.read(userKey)
-        isEntitled = Keychain.read(entitledKey) == "1"
+        isEntitled = userID != nil && Keychain.read(entitledKey) == "1"
+        entitlementCheckedAt = Keychain.read(entitlementCheckedKey).flatMap { Double($0) }
+        service.useToken(token)
+        state = .signedIn(email: cachedEmail)
+        let attempt = UUID()
+        restoreAttempt = attempt
+        defer { if restoreAttempt == attempt { restoreAttempt = nil } }
+
         do {
             let id = try await service.restore(token: token)
+            guard restoreAttempt == attempt, Keychain.read(tokenKey) == token else { return }
             persist(id)
             state = .signedIn(email: id.email)
         } catch AuthFailure.expired {
-            clearStored()
-            state = .signedOut
+            guard restoreAttempt == attempt, Keychain.read(tokenKey) == token else { return }
+            signOut()
         } catch {
-            state = .signedIn(email: cachedEmail)
+            // The cached session is already on screen. Temporary errors do not sign it out.
         }
     }
 
@@ -72,9 +92,12 @@ final class SessionStore {
     func continueAsGuest() async { await enter(.guest) }
 
     func signOut() {
+        restoreAttempt = nil
         clearStored()
+        service.useToken(nil)
         userID = nil
         isEntitled = false
+        entitlementCheckedAt = nil
         state = .signedOut
     }
 
@@ -95,16 +118,24 @@ final class SessionStore {
     }
 
     private func persist(_ id: AuthIdentity) {
+        service.useToken(id.token)
         Keychain.write(id.token, for: tokenKey)
         Keychain.write(id.email, for: emailKey)
         Keychain.write(id.userID, for: userKey)
         Keychain.write(id.entitled ? "1" : "0", for: entitledKey)
         userID = id.userID
         isEntitled = id.entitled
+        recordEntitlementCheck()
+    }
+
+    private func recordEntitlementCheck() {
+        let checked = Date().timeIntervalSince1970
+        entitlementCheckedAt = checked
+        Keychain.write(String(checked), for: entitlementCheckedKey)
     }
 
     private func clearStored() {
-        for key in [tokenKey, emailKey, userKey, entitledKey] { Keychain.delete(key) }
+        for key in [tokenKey, emailKey, userKey, entitledKey, entitlementCheckedKey] { Keychain.delete(key) }
     }
 }
 
@@ -115,5 +146,6 @@ extension SessionStore: SkyPassAccount {
     func markEntitled() {
         isEntitled = true
         Keychain.write("1", for: entitledKey)
+        recordEntitlementCheck()
     }
 }

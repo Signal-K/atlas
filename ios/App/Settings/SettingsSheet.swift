@@ -19,22 +19,47 @@ struct SettingsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    AtlasPageHeader(title: "Settings", eyebrow: "Preferences")
+                    appearance
                     equipment
                     learningPreferences
                     alerts
                     phone
                     account
                 }
-                .padding(20)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
             }
             .background(Brand.bg)
-            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .navigationDestination(isPresented: $showAccount) {
                 AccountSheet(session: session, skyPass: skyPass, openSkyPass: openSkyPass, dismiss: dismiss)
             }
         }
+        .preferredColorScheme(settings.appearance.colorScheme)
         .task { permission = await AlertScheduler.permission(); Analytics.screen("Settings") }
+    }
+
+    private var appearance: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Kicker(text: "Appearance")
+            Picker("Appearance", selection: Binding(
+                get: { settings.appearance },
+                set: { settings.appearance = $0 }
+            )) {
+                ForEach(AppearanceMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(Brand.violet)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .brandCard()
     }
 
     private var equipmentBinding: Binding<Equipment> {

@@ -11,7 +11,9 @@ struct AtlasTabShell: View {
     let notifications: NotificationManager
     let router: NotificationRouter
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selection: AtlasTab = .tonight
+    @State private var savedTargets = SavedSkyTargetState()
 
     var body: some View {
         TabView(selection: $selection) {
@@ -22,7 +24,8 @@ struct AtlasTabShell: View {
                 checkIns: checkIns,
                 model: tonight,
                 notifications: notifications,
-                router: router)
+                router: router,
+                savedTargets: savedTargets)
                 .tag(AtlasTab.tonight)
                 .tabItem {
                     Label("Tonight", systemImage: "moon.stars")
@@ -46,7 +49,7 @@ struct AtlasTabShell: View {
                 Label("Learn", systemImage: "book.closed.fill")
             }
 
-            SkyDictionaryView(tonight: tonight)
+            SkyDictionaryView(tonight: tonight, savedTargets: savedTargets, accountID: session.userID)
                 .tag(AtlasTab.dictionary)
                 .tabItem {
                     Label("Sky Guide", systemImage: "books.vertical")
@@ -63,6 +66,14 @@ struct AtlasTabShell: View {
                 }
         }
         .tint(Brand.violet)
+        .task(id: "\(scenePhase):\(session.userID ?? "guest")") {
+            savedTargets.connect(session: session, client: client)
+            guard scenePhase == .active, let account = session.userID else { return }
+            while !Task.isCancelled {
+                await savedTargets.sync(accountID: account)
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
         .onAppear {
             routeToPendingNotification()
         }

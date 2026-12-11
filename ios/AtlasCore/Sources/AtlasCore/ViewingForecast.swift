@@ -1,6 +1,6 @@
 import Foundation
 
-public struct NightAdvisory: Equatable, Sendable {
+public struct NightAdvisory: Codable, Equatable, Sendable {
     public let date: String // YYYY-MM-DD, the evening the night starts on
     public let cloudCoverPct: Double
     public let lowCloudCoverPct: Double?
@@ -14,7 +14,7 @@ public struct NightAdvisory: Equatable, Sendable {
 }
 
 /// One forecast hour, used to find the clearest stretch of a night.
-public struct HourAdvisory: Equatable, Sendable {
+public struct HourAdvisory: Codable, Equatable, Sendable {
     public let start: Date
     public let cloudCoverPct: Double
     public let precipitationChancePct: Double
@@ -24,7 +24,7 @@ public struct HourAdvisory: Equatable, Sendable {
     }
 }
 
-public struct ViewingForecast: Equatable, Sendable {
+public struct ViewingForecast: Codable, Equatable, Sendable {
     public let nights: [NightAdvisory]
     public let timeZone: String?
     public let hours: [HourAdvisory]
@@ -39,7 +39,7 @@ public struct ViewingForecast: Equatable, Sendable {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
         let c = cal.dateComponents([.year, .month, .day], from: date)
         let key = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
-        return nights.first { $0.date == key } ?? nights.first
+        return nights.first { $0.date == key }
     }
 }
 

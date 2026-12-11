@@ -187,11 +187,11 @@ struct LearningPathwaysView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SectionHead(kicker: "This week’s pathway")
-                    Text(settings.learningExperience == .new ? "Your first week under the sky" : "A week made for your sky")
-                        .font(.serif(29)).foregroundStyle(Brand.ink)
-                    Text("Built around your interests, your \((settings.equipment ?? .phone).label.lowercased()), and the nights that look clearest.")
-                        .font(.system(size: 15)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+                    AtlasPageHeader(
+                        title: settings.learningExperience == .new ? "Your first week under the sky" : "A week made for your sky",
+                        eyebrow: "This week’s pathway",
+                        subtitle: "Built around your interests, your \((settings.equipment ?? .phone).label.lowercased()), and the nights that look clearest."
+                    )
 
                     if isLoading {
                         ProgressView("Reading this week’s forecast…").frame(maxWidth: .infinity, minHeight: 100)
@@ -211,11 +211,10 @@ struct LearningPathwaysView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16).padding(.vertical, 20)
+                .padding(.horizontal, 16).padding(.bottom, 28)
                 .frame(maxWidth: 640).frame(maxWidth: .infinity)
             }
             .background(Brand.bg.ignoresSafeArea())
-            .navigationTitle("Learning")
             .navigationBarTitleDisplayMode(.inline)
             .task(id: profileKey) {
                 isLoading = true

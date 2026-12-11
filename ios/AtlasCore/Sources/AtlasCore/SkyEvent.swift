@@ -1,7 +1,7 @@
 import Foundation
 
 /// A row of the PocketBase `sky_events` collection. Mirrors `SkyEvent` in src/lib/db.ts.
-public struct SkyEvent: Identifiable, Equatable, Sendable {
+public struct SkyEvent: Codable, Identifiable, Equatable, Sendable {
     public let id: String
     public let kind: String
     public let target: String

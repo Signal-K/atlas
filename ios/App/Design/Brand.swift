@@ -62,6 +62,58 @@ struct Kicker: View {
     }
 }
 
+/// Shared top-level heading. Detail screens keep the native navigation bar and back button.
+struct AtlasPageHeader<Trailing: View>: View {
+    let title: String
+    let eyebrow: String?
+    let subtitle: String?
+    private let trailing: Trailing
+
+    init(title: String, eyebrow: String? = nil, subtitle: String? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.eyebrow = eyebrow
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            heading
+            Spacer(minLength: 0)
+            trailing
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let eyebrow {
+                Kicker(text: eyebrow, color: Brand.violet)
+            }
+            Text(title)
+                .font(.serif(30))
+                .foregroundStyle(Brand.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+extension AtlasPageHeader where Trailing == EmptyView {
+    init(title: String, eyebrow: String? = nil, subtitle: String? = nil) {
+        self.init(title: title, eyebrow: eyebrow, subtitle: subtitle) { EmptyView() }
+    }
+}
+
 // MARK: Surfaces
 
 extension View {
