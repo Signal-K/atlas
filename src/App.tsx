@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode, type FormEvent } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Starfield } from './components/mobile/Starfield'
 const FeedBriefing = lazy(() => import('./components/FeedBriefing').then(module => ({ default: module.FeedBriefing })))
 const TripSuggestions = lazy(() => import('./components/TripSuggestions').then(module => ({ default: module.TripSuggestions })))
@@ -10,6 +10,9 @@ const LocationPicker = lazy(() => import('./components/LocationPicker').then(mod
 const AuthForm = lazy(() => import('./components/AuthForm').then(module => ({ default: module.AuthForm })))
 import { useAppLocation } from './providers/useAppLocation'
 import { useAuth, signOut } from './lib/auth'
+import { useNewsletterPreferences } from './lib/newsletterPreferences'
+import { NewsletterDelivery, NewsletterInbox } from './components/NewsletterDelivery'
+import './components/newsletter.css'
 import { type City } from './lib/cities'
 import { db, type ObservationLogEntry, type SkyEvent } from './lib/db'
 import { getEventsInRange, pullSkyEvents, pullObservations, pushObservation } from './lib/sync'
@@ -37,6 +40,7 @@ import type { DictionaryTarget } from './lib/objectDictionary'
 import { changeSyncedTarget, isTargetSyncStorageChange, readSavedTargets, readSyncedTargetIDs, syncSavedTargets, toggleSavedTarget } from './lib/dictionarySavedTargets'
 import { dictionaryTargetTransport } from './lib/dictionaryTargetTransport'
 
+const NewsletterReader = lazy(() => import('./components/NewsletterReader').then(module => ({ default: module.NewsletterReader })))
 const ObjectDictionary = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.ObjectDictionary })))
 const DictionaryTargetDetails = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.DictionaryTargetDetails })))
 const SavedDictionaryTargets = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.SavedDictionaryTargets })))
@@ -124,6 +128,7 @@ function normalizeFeedGear(value: unknown): Equipment {
 function Workspace() {
   useEntitlementSync()
   const { user } = useAuth()
+  const newsletter = useNewsletterPreferences(user?.id)
   const { currentLocation: city, setManualLocation } = useAppLocation()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
@@ -273,7 +278,8 @@ function Workspace() {
   const category = new URLSearchParams(search).get('category')
   // Keep old shared /app/history links working while giving every observation
   // one player-facing home and one presentation.
-  const view = pathname === '/app/dictionary' ? 'dictionary' : pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' || pathname === '/app/history' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
+  const newsletterPath = /^\/app\/newsletter(?:\/([^/]+))?\/?$/.exec(pathname)
+  const view = newsletterPath ? 'newsletter' : pathname === '/app/dictionary' ? 'dictionary' : pathname === '/app/events' ? 'collections' : pathname === '/app/calendar' ? 'calendar' : pathname === '/app/journal' || pathname === '/app/history' ? 'journal' : pathname === '/app/profile' || pathname === '/app/settings' ? 'account' : pathname === '/app/skills' ? 'skills' : pathname === '/app/inspect' && import.meta.env.DEV ? 'inspect' : 'feed'
 
   useEffect(() => {
     let active = true
@@ -368,7 +374,7 @@ function Workspace() {
     setEntries(notes)
   }
 
-  const title = view === 'dictionary' ? 'Sky Dictionary' : view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
+  const title = view === 'newsletter' ? 'Atlas Week Ahead' : view === 'dictionary' ? 'Sky Dictionary' : view === 'collections' ? 'Collections' : view === 'calendar' ? 'Calendar' : view === 'journal' ? 'Journal' : view === 'account' ? 'Settings' : view === 'skills' ? 'Skills tree' : view === 'inspect' ? 'Component workbench' : EVENT_CATEGORIES.find(item => item.id === category)?.label ?? 'Feed'
   const journalEntries = entries.filter(entry => `${entry.targetName} ${entry.note} ${entry.locationLabel}`.toLowerCase().includes(query.toLowerCase()))
   const journalMonths = new Map<string, ObservationLogEntry[]>()
   for (const entry of journalEntries) {
@@ -392,13 +398,13 @@ function Workspace() {
 
     </nav>
     <Suspense fallback={<p className="empty-state" role="status">Loading…</p>}><main className={`workspace-document ${view === 'collections' ? 'workspace-document-wide' : ''}`}>
-      <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button>{view !== 'dictionary' && <label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label>}</div>
+      <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button>{view !== 'dictionary' && view !== 'newsletter' && <label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label>}</div>
       <header className="document-heading"><h1>{title}</h1>{view === 'journal' && <div className="journal-actions"><button type="button" className="quiet-button" onClick={() => setComposeOpen(true)}>Add entry</button><button type="button" className="quiet-button" onClick={() => setPastCheckInOpen(true)}>Check in to a past night</button></div>}</header>
       {view === 'dictionary' && <label className="dictionary-search">
         <Icon name="search" /><input ref={searchRef} type="search" aria-label="Search the Sky Dictionary" placeholder="Search names, aliases or constellations" value={query} onChange={event => setQuery(event.target.value)} />
       </label>}
       {message && <p className="workspace-message" role="status">{message}</p>}
-      {view === 'dictionary' ? <ObjectDictionary city={city} query={query} saved={targetIds} onOpen={setObjectDetail} /> : view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
+      {view === 'newsletter' ? <><NewsletterReader slug={newsletterPath?.[1]} />{!newsletterPath?.[1] && <><NewsletterInbox data={newsletter.data} busy={newsletter.busy} markRead={newsletter.markRead} /><NewsletterDelivery accountID={user?.id} consent={newsletter} onSignIn={() => setAuthOpen(true)} /></>}</> : view === 'dictionary' ? <ObjectDictionary city={city} query={query} saved={targetIds} onOpen={setObjectDetail} /> : view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
         const count = events.filter(event => item.kinds.includes(event.kind)).length
         return <button type="button" className="collection-tile" key={item.id} onClick={() => navigate(`/app/hub?category=${item.id}`)}><strong>{item.label}</strong><footer><span className="tile-mark" aria-hidden="true">✦</span><span>{count} {count === 1 ? 'event' : 'events'}</span></footer></button>
       })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
@@ -407,6 +413,7 @@ function Workspace() {
           <DailyFocus city={city} equipment={equipment} onRecommendation={setFeaturedTarget} onOpenTarget={setDetail} onShowMore={revealMoreTonight} />
           {targetIds.length > 0 && <SavedDictionaryTargets ids={targetIds} city={city} onOpen={setObjectDetail} />}
           <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
+          <Link to="/app/newsletter" className="quiet-button newsletter-feed-link"><Icon name="dictionary" /> Atlas Week Ahead{newsletter.data?.unread.length ? ` · ${newsletter.data.unread.length} new` : ""}</Link>
           <details ref={feedMoreRef} className="feed-more" id="feed-more" open={feedMoreOpen} onToggle={event => setFeedMoreOpen(event.currentTarget.open)}>
             <summary>More targets and events <span>{loading ? 'Loading…' : 'Explore the rest of tonight’s sky'}</span></summary>
             {feedMoreOpen && <>

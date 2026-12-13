@@ -1,0 +1,446 @@
+{
+  "version": 1,
+  "issues": [
+    {
+      "slug": "2026-12-11",
+      "number": 2,
+      "title": "Geminids and local skies",
+      "period": "11–18 December 2026",
+      "published": "2026-12-11",
+      "summary": "When to look for the Geminids, and observing outlooks for Perth, Tallinn and Melbourne.",
+      "sections": [
+        {
+          "id": "geminids",
+          "title": "Geminids",
+          "paragraphs": [
+            "The Geminids peak on 14 December UTC. Use your local window and a clear, dark sky. The published ideal peak rate is not a backyard count.",
+            "Perth: Mon 14 → Tue 15 Dec, 00:00–03:00 Tue · AWST",
+            "Tallinn: Sun 13 → Mon 14 Dec, 00:00–03:00 Mon · EET",
+            "Melbourne: Mon 14 → Tue 15 Dec, 01:30–03:30 Tue · AEDT",
+            "Perth’s best bet is Monday night, with Sunday night as a backup. Tallinn looks overcast. In Melbourne, the model shows clear skies at 11 pm Monday but doesn’t cover the recommended 1:30–3:30 am window. Check again before heading out."
+          ],
+          "links": [
+            {
+              "label": "International Meteor Organization",
+              "url": "https://www.imo.net/2026/12/viewing-the-2026-geminid-meteor-shower/"
+            },
+            {
+              "label": "Perth Observatory",
+              "url": "https://perthobservatory.com.au/astronomy-news/the-geminids-a-december-spectacle-in-the-southern-sky"
+            }
+          ]
+        },
+        {
+          "id": "local-outlook",
+          "title": "Local outlook",
+          "paragraphs": [
+            "Sunrise and sunset on the date shown; Moon at 22:00, except nights of 13/14 Dec at 02:00 the following morning.",
+            "MET Norway Locationforecast, 11 Dec 2026, 08:21 UTC for Perth and Melbourne; 08:28 UTC for Tallinn, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Rounded 23:00–03:00 local estimates; ~ means one model reading. Recheck before leaving."
+          ],
+          "links": []
+        },
+        {
+          "id": "perth",
+          "title": "Perth / AWST",
+          "paragraphs": [],
+          "links": [],
+          "forecast": [
+            [
+              "2026-12-11",
+              "05:03 / 19:15",
+              "6% below horizon",
+              "48–100%",
+              "Maybe"
+            ],
+            [
+              "2026-12-12",
+              "05:03 / 19:16",
+              "11% below horizon",
+              "15–85%",
+              "Maybe"
+            ],
+            [
+              "2026-12-13",
+              "05:04 / 19:17",
+              "19% below horizon",
+              "3–16%",
+              "Go"
+            ],
+            [
+              "2026-12-14",
+              "05:04 / 19:17",
+              "27% below horizon",
+              "~0%",
+              "Promising"
+            ],
+            [
+              "2026-12-15",
+              "05:04 / 19:18",
+              "34%",
+              "~83%",
+              "Stay in"
+            ],
+            [
+              "2026-12-16",
+              "05:05 / 19:19",
+              "44%",
+              "~2%",
+              "Recheck"
+            ],
+            [
+              "2026-12-17",
+              "05:05 / 19:19",
+              "54%",
+              "~2%",
+              "Recheck"
+            ],
+            [
+              "2026-12-18",
+              "05:05 / 19:20",
+              "64%",
+              "~92%",
+              "Stay in"
+            ]
+          ]
+        },
+        {
+          "id": "tallinn",
+          "title": "Tallinn / EET",
+          "paragraphs": [],
+          "links": [],
+          "forecast": [
+            [
+              "2026-12-11",
+              "09:07 / 15:20",
+              "7% below horizon",
+              "100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-12",
+              "09:09 / 15:19",
+              "12% below horizon",
+              "100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-13",
+              "09:10 / 15:19",
+              "21% below horizon",
+              "100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-14",
+              "09:11 / 15:19",
+              "29% below horizon",
+              "~88%",
+              "Stay in"
+            ],
+            [
+              "2026-12-15",
+              "09:12 / 15:19",
+              "36%",
+              "~100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-16",
+              "09:13 / 15:19",
+              "46%",
+              "~100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-17",
+              "09:14 / 15:19",
+              "56%",
+              "~100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-18",
+              "09:15 / 15:19",
+              "66%",
+              "~100%",
+              "Stay in"
+            ]
+          ]
+        },
+        {
+          "id": "melbourne",
+          "title": "Melbourne / AEDT",
+          "paragraphs": [],
+          "links": [],
+          "forecast": [
+            [
+              "2026-12-11",
+              "05:51 / 20:35",
+              "5%",
+              "65–99%",
+              "Stay in"
+            ],
+            [
+              "2026-12-12",
+              "05:51 / 20:35",
+              "10%",
+              "0–52%",
+              "Maybe"
+            ],
+            [
+              "2026-12-13",
+              "05:51 / 20:36",
+              "18% below horizon",
+              "98–100%",
+              "Stay in"
+            ],
+            [
+              "2026-12-14",
+              "05:51 / 20:37",
+              "26% below horizon",
+              "0% at 11 pm",
+              "Recheck"
+            ],
+            [
+              "2026-12-15",
+              "05:52 / 20:38",
+              "33%",
+              "~36%",
+              "Recheck"
+            ],
+            [
+              "2026-12-16",
+              "05:52 / 20:38",
+              "42%",
+              "~0%",
+              "Recheck"
+            ],
+            [
+              "2026-12-17",
+              "05:52 / 20:39",
+              "52%",
+              "~73%",
+              "Recheck"
+            ],
+            [
+              "2026-12-18",
+              "05:53 / 20:40",
+              "63%",
+              "~5%",
+              "Recheck"
+            ]
+          ]
+        },
+        {
+          "id": "objects",
+          "title": "Objects",
+          "paragraphs": [
+            "Moon: around first quarter on 17 December, look for shadows near the terminator with binoculars.",
+            "Venus low in the east with Mars higher before sunrise. Start about 50 minutes before sunrise on the 15th.",
+            "Moon and Saturn after sunset: Perth Fri 18 Dec about 20:05 AWST; Melbourne Fri 18 Dec about 21:25 AEDT; Tallinn Thu 17 Dec about 16:05 EET.",
+            "Sun: check current imagery for spots. Never look through unfiltered optics",
+            "Aurora: no guaranteed display. Check the aurora forecast on the day before deciding whether to head out"
+          ],
+          "links": [
+            {
+              "label": "NASA sky calendar",
+              "url": "https://eclipse.gsfc.nasa.gov/SKYCAL/SKYCAL.html?cal=2026"
+            },
+            {
+              "label": "Solar imagery",
+              "url": "https://umbra.gsfc.nasa.gov/images/latest.html"
+            },
+            {
+              "label": "Aurora forecast",
+              "url": "https://www.spaceweather.gov/products/aurora-30-minute-forecast"
+            }
+          ]
+        },
+        {
+          "id": "whats-hot",
+          "title": "What’s hot",
+          "paragraphs": [
+            "Sirius: follow Orion’s Belt. Orion Nebula: a fuzzy patch in Orion’s Sword; try binoculars. Tallinn: try Andromeda from a dark site.",
+            "For Geminids, take in a wide patch of sky without optics. Let your eyes adjust."
+          ],
+          "links": []
+        }
+      ]
+    },
+    {
+      "slug": "2026-12-04",
+      "number": 1,
+      "title": "New Moon and early Geminids",
+      "period": "4–11 December 2026",
+      "published": "2026-12-04",
+      "summary": "The New Moon, early Geminids, and observing highlights in both hemispheres.",
+      "sections": [
+        {
+          "id": "section-1",
+          "title": "The week ahead",
+          "paragraphs": [
+            "This week, the waning crescent Moon passes Venus, Saturn resumes its eastward motion against the background stars, and several minor meteor showers reach their annual maxima.",
+            "The new Moon on 9 December provides favourable observing conditions across both hemispheres. In the north, the longer winter nights are particularly suited to observing galaxies and open star clusters. In the south, the Magellanic Clouds are well positioned for evening observations.",
+            "The Geminid meteor shower also begins its period of activity this week, ahead of its maximum on 14 December."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-2",
+          "title": "Meteor activity in the December sky",
+          "paragraphs": [
+            "Although the Geminids are the principal meteor shower of December, several smaller showers are active during the preceding week.",
+            "The Puppid-Velids — around 7 December",
+            "The Puppid-Velids are a complex of meteor radiants situated around the southern constellations Puppis and Vela. Their activity is relatively poorly documented compared with more prominent annual meteor showers.",
+            "The complex has an estimated zenithal hourly rate of around ten meteors, although actual observations are likely to yield considerably fewer.",
+            "Its southerly radiant makes it particularly well suited to observers in Australia, New Zealand, southern Africa and South America.",
+            "Observations are best undertaken during the latter half of the night, when the radiant is higher above the horizon.",
+            "The Monocerotids and Sigma Hydrids — 7–10 December",
+            "Two minor meteor showers are active around the middle of the week.",
+            "The December Monocerotids radiate from the constellation Monoceros, situated between Orion and Canis Minor. The Sigma Hydrids originate from the direction of Hydra and produce considerably faster meteors, entering Earth’s atmosphere at approximately 58 kilometres per second.",
+            "Both showers are observable from either hemisphere, although their rates are low. Their periods of maximum activity coincide closely with the new Moon this year.",
+            "The precise timing of these maxima varies between meteor observing calendars, reflecting the difficulty of characterising less active meteor streams.",
+            "The Geminids",
+            "The Geminids are active from approximately 4–20 December, with their maximum expected on 14 December.",
+            "Unlike most major meteor showers, which are associated with comets, the Geminids originate from material associated with the asteroid 3200 Phaethon. Its unusually close approaches to the Sun expose it to extreme temperatures, and the mechanisms responsible for producing its debris stream remain an area of research.",
+            "Early Geminids may be visible throughout this week, with increasing activity towards the weekend.",
+            "For meteor observations, allow at least 20–30 minutes for your eyes to adapt to the darkness. An unobstructed view of a large portion of the sky is preferable to binoculars or a telescope."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-3",
+          "title": "Naked-eye observations",
+          "paragraphs": [
+            "The Moon, Spica and Venus",
+            "4–5 December | Both hemispheres | Before sunrise",
+            "On 4 December, the waning crescent Moon passes near Spica, the brightest star in Virgo. The following morning, it passes approximately seven degrees south of Venus.",
+            "Venus remains close to its greatest brilliance for the current morning apparition, following its peak in late November.",
+            "At magnitude approximately −4.5, it is easily distinguishable from the surrounding stars, even during morning twilight.",
+            "The thin lunar crescent also provides an opportunity to observe earthshine. Sunlight reflected from Earth illuminates the portion of the lunar surface that would otherwise appear dark.",
+            "Observers in both hemispheres should look towards the eastern horizon before sunrise. The orientation of the Moon and Venus relative to the horizon will vary with latitude.",
+            "For photography, the separation between the two objects is well suited to a moderate telephoto lens, although both can be captured using a standard phone camera.",
+            "Saturn reaches its stationary point",
+            "10–11 December | Both hemispheres | Evening",
+            "Saturn reaches the end of its apparent retrograde motion this week and begins moving eastwards relative to the background stars.",
+            "Retrograde motion is a consequence of the relative orbital motion of Earth and the other planets. As Earth overtakes a more distant planet, its changing position causes that planet to appear to travel backwards across the sky for several months.",
+            "Saturn’s stationary point marks the transition between these two apparent directions of motion.",
+            "The change is not discernible over a single evening. However, photographing or plotting Saturn’s position against nearby stars over several weeks will reveal the gradual reversal.",
+            "Saturn remains accessible during the early evening from both hemispheres.",
+            "Jupiter and Mars",
+            "Throughout the week | Both hemispheres | Late evening and morning",
+            "Following their close grouping with the Moon and Regulus at the beginning of December, Jupiter and Mars remain near one another in the vicinity of Leo.",
+            "Jupiter is the brighter object, while Mars can be identified by its orange-red colour.",
+            "Mars continues to brighten throughout December as the distance between Earth and Mars decreases. Both planets will reach opposition in February 2027, providing increasingly favourable observing conditions over the next two months.",
+            "Observers looking east during the late evening may see the planets rising, depending on their latitude. Both are considerably higher in the sky before dawn.",
+            "Mercury",
+            "Early in the week | Northern Hemisphere favoured | Before sunrise",
+            "Mercury is approaching the end of its current morning apparition.",
+            "Observers at northern mid-latitudes may still be able to locate it low above the eastern horizon before sunrise, although its visibility deteriorates throughout the week.",
+            "Conditions are generally less favourable at southern mid-latitudes."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-4",
+          "title": "Binocular and telescopic observations",
+          "paragraphs": [
+            "Uranus",
+            "Uranus remains well positioned for observation following its opposition on 25 November.",
+            "At approximately magnitude +5.6, it lies near the limit of unaided human vision under exceptionally dark skies. Binoculars provide a more reliable means of locating it.",
+            "The planet is situated in Taurus, between the Pleiades and Aldebaran. Through binoculars it resembles a faint star, while sufficient telescopic magnification reveals a small blue-green disc.",
+            "Uranus reaches a greater altitude from northern mid-latitudes, although it remains accessible to observers across much of the Southern Hemisphere.",
+            "The phases of Venus",
+            "A small telescope will reveal Venus as a crescent during its current morning apparition.",
+            "As Venus moves away from inferior conjunction towards its greatest western elongation in January, the illuminated fraction of its visible disc increases while its apparent diameter decreases.",
+            "Regular observations throughout December will make both changes apparent.",
+            "Venus is one of the few planets whose changing phase can be readily documented with relatively modest telescopic equipment.",
+            "Saturn’s rings",
+            "Saturn’s rings remain relatively narrow following the ring-plane crossings of 2025.",
+            "The apparent opening of the rings changes as Saturn and Earth move through their respective orbits. Over Saturn’s approximately 29.5-year orbital period, observers on Earth see the rings alternate between broad, open configurations and nearly edge-on appearances.",
+            "A small telescope should resolve the rings, although finer structures such as the Cassini Division are more challenging when the rings are presented at a shallow angle."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-5",
+          "title": "Deep-sky observations",
+          "paragraphs": [
+            "The absence of significant evening moonlight makes this week particularly suitable for observing extended objects such as galaxies and nebulae.",
+            "Northern Hemisphere",
+            "The Andromeda Galaxy — M31",
+            "Approximately 2.5 million light-years away, Andromeda is visible to the naked eye under sufficiently dark conditions. Binoculars reveal its elongated central region.",
+            "It is best observed during the first half of the evening.",
+            "The Pleiades — M45",
+            "This nearby open star cluster in Taurus is easily visible without optical equipment. Binoculars reveal numerous additional stars beyond the familiar naked-eye grouping.",
+            "The cluster is approximately 440 light-years from Earth.",
+            "The Double Cluster — NGC 869 and NGC 884",
+            "These two neighbouring open clusters in Perseus occupy a relatively compact area of sky and are particularly well suited to wide-field binoculars or a low-magnification telescope.",
+            "Southern Hemisphere",
+            "The Large Magellanic Cloud",
+            "Situated approximately 160,000 light-years away, the Large Magellanic Cloud is a satellite galaxy of the Milky Way and is visible without optical equipment from sufficiently dark locations.",
+            "December provides favourable evening observing conditions for much of the Southern Hemisphere.",
+            "Within the galaxy, binoculars or a small telescope can reveal the Tarantula Nebula, an extensive region of active star formation.",
+            "47 Tucanae — NGC 104",
+            "Located near the Small Magellanic Cloud in the sky, 47 Tucanae is one of the brightest globular clusters visible from Earth.",
+            "Despite their apparent proximity, the two objects are separated by a considerable physical distance. The cluster belongs to our own galaxy, approximately 15,000 light-years away.",
+            "Binoculars reveal a concentrated, roughly circular patch of light. Larger telescopes can resolve individual stars around its outer regions.",
+            "The Sculptor Galaxy — NGC 253",
+            "The Sculptor Galaxy is well positioned during the early evening for southern observers.",
+            "Approximately 11 million light-years away, it is an active star-forming galaxy viewed at a relatively shallow angle. Its elongated structure is visible through binoculars under dark skies, while a telescope reveals greater detail.",
+            "Both hemispheres",
+            "The Orion Nebula — M42",
+            "Orion becomes increasingly prominent during December evenings.",
+            "The Orion Nebula is situated within the constellation’s sword, near the three stars of Orion’s Belt. Visible as a faint patch of light without optical equipment, it is one of the most accessible regions of ongoing star formation.",
+            "It can be observed from both hemispheres, although the constellation’s orientation differs significantly between northern and southern latitudes."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-6",
+          "title": "The Moon this week",
+          "paragraphs": [
+            "The Moon reaches its new phase on 9 December at 00:52 UTC.",
+            "This corresponds to:",
+            "8 December, 19:52 — New York",
+            "9 December, 00:52 — London",
+            "9 December, 02:52 — Tallinn",
+            "9 December, 08:52 — Perth",
+            "9 December, 11:52 — Melbourne and Sydney",
+            "9 December, 13:52 — Auckland",
+            "The evenings preceding the new Moon will be largely free of moonlight. A thin waxing crescent returns to the western evening sky towards the end of the week.",
+            "The duration of astronomical darkness varies considerably with latitude at this time of year.",
+            "Northern observers benefit from longer winter nights. At higher southern latitudes, summer twilight can substantially reduce the available observing window, or prevent complete astronomical darkness altogether.",
+            "Use Atlas to check local twilight times before planning an observation."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-7",
+          "title": "Your observation this week",
+          "paragraphs": [
+            "Observe Venus and the lunar crescent.",
+            "On the morning of 5 December, record the position of Venus relative to the Moon and the eastern horizon.",
+            "If conditions permit, photograph the pairing or record the approximate angular separation. One fist held at arm’s length spans roughly ten degrees, providing a convenient reference for estimating their distance apart.",
+            "Note your observing location, time and sky conditions.",
+            "Observations made from different latitudes will show the same pairing at different orientations relative to the horizon."
+          ],
+          "links": []
+        },
+        {
+          "id": "section-8",
+          "title": "Looking ahead: 11–18 December",
+          "paragraphs": [
+            "The principal event next week will be the maximum of the Geminid meteor shower.",
+            "The nights of 13–14 and 14–15 December are worth considering, depending on location and weather conditions.",
+            "The International Meteor Organization predicts an idealised maximum rate of approximately 150 meteors per hour. Actual observed rates will depend on radiant altitude, light pollution, atmospheric conditions and the timing of the maximum.",
+            "The Northern Hemisphere is particularly well placed for the shower, although substantial activity can also be observed from southern latitudes.",
+            "The young waxing Moon will set during the evening, leaving favourable conditions for observations later in the night.",
+            "We will cover the Geminids in greater detail in next week’s edition."
+          ],
+          "links": []
+        }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,9 @@ struct TonightView: View {
     @State private var showAllTargets = false
     @State private var showAllUpcoming = false
     @State private var showTimeline = false
+    @State private var showNewsletter = false
+    @State private var newsletterPreferences: NewsletterPreferences?
+    @State private var newsletterOwner: String?
 
     var body: some View {
         ZStack {
@@ -34,6 +37,13 @@ struct TonightView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         offsetReader
                         header
+                        Button { showNewsletter = true } label: {
+                            Label(newsletterTitle, systemImage: "newspaper")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.borderless)
+                        .tint(Brand.violet)
                         if model.showingSavedData { savedSkyStatus }
                         if let plan = model.plan, model.phase == .ready { feed(plan) } else { Skeleton() }
                     }
@@ -71,6 +81,18 @@ struct TonightView: View {
                 }
             }
         }
+        .task(id: "newsletter:\(session.userID ?? "guest"):\(scenePhase)") {
+            guard scenePhase == .active else { return }
+            await refreshNewsletterIndicator()
+        }
+        .onChange(of: session.userID) { _, newOwner in
+            newsletterPreferences = nil
+            newsletterOwner = newOwner
+            showNewsletter = false
+        }
+        .sheet(isPresented: $showNewsletter) {
+            NewsletterArchiveView(session: session, preferences: $newsletterPreferences)
+        }
         .sheet(item: $detail) { item in
             DetailSheet(item: item, timeZone: model.plan?.timeZone ?? .current, device: settings.device,
                         camera: cameraPlan(for: item)) { plan in
@@ -102,6 +124,25 @@ struct TonightView: View {
                     .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
             }
         }
+    }
+
+    private var newsletterTitle: String {
+        let count = session.userID != nil && session.userID == newsletterOwner ? (newsletterPreferences?.unread.count ?? 0) : 0
+        return count > 0 ? "Atlas Week Ahead · \(count) new" : "Atlas Week Ahead"
+    }
+
+    private func refreshNewsletterIndicator() async {
+        guard let account = session.userID, let token = session.bearerToken else {
+            newsletterPreferences = nil
+            return
+        }
+        if newsletterOwner != account {
+            newsletterPreferences = nil
+            newsletterOwner = account
+        }
+        let value = try? await NewsletterPreferences.request(token: token)
+        guard !Task.isCancelled, session.userID == account else { return }
+        if let value, value.revision >= (newsletterPreferences?.revision ?? 0) { newsletterPreferences = value }
     }
 
     private func cameraPlan(for item: DetailItem) -> CameraPlan {

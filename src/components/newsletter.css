@@ -1,0 +1,20 @@
+.newsletter-reader { max-width: 43rem; overflow-wrap: anywhere; }
+.newsletter-reader p { line-height: 1.65; }
+.newsletter-index-item, .newsletter-section { border-block-start: 1px solid var(--line, #8885); padding-block: 1rem; }
+.newsletter-index-item h2, .newsletter-issue-head h2 { margin-block: .35rem; }
+.newsletter-issue-head { margin-block-start: 1.5rem; }
+.newsletter-reader a { text-underline-offset: .22em; }
+.newsletter-archive-note { font-size: .9rem; }
+.newsletter-jumps { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-block: .75rem 1.5rem; }
+.newsletter-jumps a { display: inline-flex; align-items: center; min-height: 44px; }
+.newsletter-section { scroll-margin-top: 5rem; }
+.newsletter-forecast div { padding-block: .55rem; border-block-start: 1px solid var(--line, #8885); }
+.newsletter-forecast dt { font-weight: 600; }
+.newsletter-forecast dd { margin-inline-start: 0; margin-block-start: .2rem; }
+.newsletter-feed-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.newsletter-delivery { margin-block: 1rem; max-width: 43rem; }
+.newsletter-delivery summary { cursor: pointer; padding-block: .6rem; }
+.newsletter-choice { display: block; margin-block: .65rem .25rem; }
+.newsletter-help { font-size: .875rem; margin: .3rem 0 .8rem; }
+.newsletter-inbox { border-block: 1px solid var(--line, #8885); margin-block: 1rem; padding-block: .6rem; }
+.newsletter-inbox div { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }

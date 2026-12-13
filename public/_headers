@@ -27,3 +27,7 @@
   Cache-Control: public, max-age=604800
 /*.svg
   Cache-Control: public, max-age=604800
+
+# The URL identifies the archive schema version, not a content revision.
+/newsletter/archive-v1.json
+  Cache-Control: public, max-age=300, must-revalidate
