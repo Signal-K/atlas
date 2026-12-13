@@ -181,6 +181,10 @@ struct TonightView: View {
         VStack(spacing: 12) {
             VerdictCard(plan: plan, weatherProblem: model.weatherProblem).feedEntrance()
             SkyEntryCard(equipment: settings.equipment ?? .phone, count: visibleCount(plan)) { Haptics.tap(); showSky = true }.feedEntrance()
+            if let best = plan.targets.first {
+                ShootCard(target: best.event.title) { Haptics.tap(); camera = CameraRequest(plan: cameraPlan(for: .target(best))) }
+                    .feedEntrance()
+            }
         }
         SavedSkyTargetsSection(tonight: model, savedTargets: savedTargets, accountID: session.userID,
                                extended: showAllTargets || showAllUpcoming)
@@ -359,6 +363,31 @@ private struct SkyEntryCard: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityHint("Opens a live sky chart")
+    }
+}
+
+/// The way into the camera from the home action area: tonight's best shot, with its settings.
+private struct ShootCard: View {
+    let target: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 14) {
+                Image(systemName: "camera.fill").font(.system(size: 24, weight: .medium)).foregroundStyle(Brand.violet)
+                    .frame(width: 52, height: 52).background(Brand.violetWash, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Shoot tonight").font(.serif(22)).foregroundStyle(Brand.ink)
+                    Text("Camera settings for \(target)")
+                        .font(.system(size: 16)).foregroundStyle(Brand.muted).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.muted.opacity(0.6))
+            }
+            .padding(16).contentShape(Rectangle()).brandCard()
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityHint("Opens the camera with tonight's settings")
     }
 }
 

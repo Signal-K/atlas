@@ -11,6 +11,7 @@ struct ProfileView: View {
     @State private var showEditProfile = false
     @State private var showSkyPass = false
     @State private var showNotificationSettings = false
+    @State private var showCapture = false
     @State private var deleteConfirm = false
     @State private var deleting = false
     @State private var deleteError: String?
@@ -49,6 +50,11 @@ struct ProfileView: View {
         .sheet(isPresented: $showEditProfile) {
             editProfileSheet
                 .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showCapture) {
+            CaptureView(session: session)
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showNotificationSettings) {
@@ -303,6 +309,9 @@ struct ProfileView: View {
             }
             actionButton(snapshot.entitled ? "Sky Pass · active" : "Get Sky Pass", systemImage: "sparkles") {
                 showSkyPass = true
+            }
+            actionButton("Upload a photo", systemImage: "camera") {
+                showCapture = true
             }
             actionButton("Notification settings", systemImage: "bell.badge") {
                 showNotificationSettings = true

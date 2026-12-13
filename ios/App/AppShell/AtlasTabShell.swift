@@ -31,17 +31,18 @@ struct AtlasTabShell: View {
                     Label("Tonight", systemImage: "moon.stars")
                 }
 
-            CaptureView(session: session)
-                .tag(AtlasTab.capture)
+            TripsView(session: session, skyPass: skyPass, client: client)
+                .tag(AtlasTab.trips)
                 .tabItem {
-                    Label("Capture", systemImage: "camera")
+                    Label("Trips", systemImage: "map")
                 }
 
             LearningPathwaysView(session: session, settings: settings, tonight: tonight, router: router) { action in
                 switch action {
                 case .tonight: selection = .tonight
                 case .dictionary: selection = .dictionary
-                case .capture: selection = .capture
+                // Photo upload now lives under Profile, beside the other account tools.
+                case .capture: selection = .profile
                 }
             }
             .tag(AtlasTab.learningPathways)
@@ -95,7 +96,7 @@ struct AtlasTabShell: View {
 
 private enum AtlasTab: Hashable {
     case tonight
-    case capture
+    case trips
     case learningPathways
     case dictionary
     case profile

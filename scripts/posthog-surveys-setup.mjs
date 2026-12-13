@@ -86,7 +86,7 @@ const SURVEYS = [
     // on top of it, and reports back with PostHog's standard survey events.
     //
     // The question id is pinned on purpose and must stay in lockstep with
-    // ONBOARDING_SURVEY_QUESTION_ID in src/lib/onboardingSurvey.ts: PostHog
+    // the survey question id the app reads: PostHog
     // keys a multiple-choice answer as `$survey_response_<question_id>`, so
     // if the two drift, every answer lands under a key nothing reads -- with
     // no error on either side. The choices are duplicated there for the same

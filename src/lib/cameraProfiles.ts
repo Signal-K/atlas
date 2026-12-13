@@ -47,15 +47,10 @@ export const MAKER_LABELS: Record<DeviceMaker, string> = {
 
 export const MAKER_ORDER: DeviceMaker[] = ['google', 'nothing', 'apple', 'samsung', 'other']
 
-// Per-maker preset export capability (KES-299). Centralizes what
-// downloadPresetBundle() actually produces for each maker so presetBundles.ts
-// doesn't need a maker if/else chain -- adding a maker means adding one row
-// here. `nativeInstall` means the downloaded file installs directly into a
-// maker's own camera/editing app (Nothing Camera's Import LUT, Lightroom
-// Mobile's Import Preset); everywhere else the file is a copy-the-values
-// checklist. See cube.ts (Nothing) and xmp.ts (Apple/Lightroom) for the two
-// real generators; every other maker still falls back to the plain JSON
-// bundle in presetBundles.ts.
+// What each maker's installed app can import. `nativeInstall` means the
+// downloaded file installs directly into a maker's own camera/editing app
+// (Nothing Camera's Import LUT, Lightroom Mobile's Import Preset); everywhere
+// else the file is a copy-the-values checklist.
 export type PresetExportMethod = 'atlas-json' | 'manual-copy' | 'cube-lut' | 'xmp-preset'
 
 export interface PresetExportCapability {

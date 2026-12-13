@@ -210,8 +210,7 @@ export interface CameraPresetSettings {
 
 // Pre-v2 shape: flat capture fields at the top level, no schemaVersion.
 // Preserved so callers holding older CameraPreset records (Dexie rows saved
-// before this split, or a re-imported bundle) can be normalized -- see
-// normalizePresetSettings() in cameraPresets.ts.
+// before this split, or a re-imported bundle) can be normalized before use.
 export interface LegacyCameraPresetSettingsV1 {
   mode?: string
   lens?: string

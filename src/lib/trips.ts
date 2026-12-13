@@ -1,6 +1,6 @@
 // Holiday/travel windows a user has told Atlas about so the feed can be
 // tailored to where they'll actually be, not just their home location.
-// Stored locally like getReadyReminders.ts's list -- no backend sync yet.
+// Stored locally -- no backend sync yet.
 import { cityLabel, type City } from './cities'
 
 export interface Trip {

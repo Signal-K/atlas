@@ -46,8 +46,8 @@ function primaryCategory(interestKinds: readonly string[]) {
 }
 
 // First matching chip wins, in the order a person is most likely to have picked
-// for a concrete next action. Chip text is the contract with
-// ONBOARDING_SURVEY_CHOICES (onboardingSurvey.ts, not importable from node tests).
+// for a concrete next action. Chip text is the contract with the choices in
+// scripts/posthog-surveys-setup.mjs.
 const CHIP_STEPS: { chip: string; step: PathStepTemplate }[] = [
   {
     chip: 'Planning sessions with my telescope',

@@ -10,10 +10,8 @@
 		00B1AA9EB7BFB74F51793441 /* MoonDisc.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBB334E76374563B71CC83EF /* MoonDisc.swift */; };
 		018E0EB9805C221228824E6C /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70CF8438F55AC9E21B558318 /* RootView.swift */; };
 		0420A425086E9A3EEAAACD46 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2478C6878DBEB35B0D0FA143 /* Config.swift */; };
-		079755881A4FD34F0E10CDBF /* AskAtlasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126144E049BACA7B406BD70C /* AskAtlasView.swift */; };
 		0AAF8EEA58074547751EEC43 /* AtlasCore in Frameworks */ = {isa = PBXBuildFile; productRef = 103F26545A72EBFA24F033E3 /* AtlasCore */; };
 		0B87DD65048F9FB61AC20D96 /* AlertRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D96B57CF6C2C672FD45523 /* AlertRefresh.swift */; };
-		0CCD973D110E36EE8E226914 /* ChallengeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D659E08E59EE514DA3CE3D43 /* ChallengeService.swift */; };
 		0E8CDB020A50D10666C4F704 /* TonightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F72BE09278808BCB3265909 /* TonightView.swift */; };
 		167EE5FD72A05DF951246C9D /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74828EBBED203F5347E76B9B /* NotificationSettingsView.swift */; };
 		20A7F5A7DB5520CB4CE25261 /* CaptureViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91C2CE52C3F0CA04BD864A76 /* CaptureViewModel.swift */; };
@@ -34,7 +32,6 @@
 		4B4C56092E9A7E57991A0249 /* EventSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CCE7E0DBEAEE5B220034014 /* EventSource.swift */; };
 		502F51ED67EA05E3B6A6ACA3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EDBE557F24BE933BAFFDE323 /* Assets.xcassets */; };
 		5043105CC1D568F5EEDA75E6 /* CaptureUploadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53DAECE56DF3272D21093BDB /* CaptureUploadService.swift */; };
-		5169E53CA9CA3F088FD9A6B1 /* ChallengesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790353149ECBE2B63FEFE45B /* ChallengesView.swift */; };
 		5514C7D763C57B7038719F4B /* CheckInStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E3E9564F66292426527C1D /* CheckInStore.swift */; };
 		561DECB742036787418457BD /* IBMPlexMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6672BD7D1641241E90D20863 /* IBMPlexMono-Regular.ttf */; };
 		58670A5120D26A4DCACEA325 /* AtlasFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0A7FBB1D4F623D04A59F57 /* AtlasFlowTests.swift */; };
@@ -48,14 +45,12 @@
 		7172B86BF7F42FCE6953688A /* AtlasApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F462E6BAFD5BEDE32C2E7982 /* AtlasApp.swift */; };
 		77244E688125DF8E14DC27A8 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902AD7BA8EC6E0832FA57299 /* Brand.swift */; };
 		773D95C07386C69A1256CFBA /* StoreKitProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20915E09A07851B9F0E269F /* StoreKitProvider.swift */; };
-		7F32A2897E7230B9C93BFB15 /* ChallengesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17CFD4340B208BD99D102949 /* ChallengesViewModel.swift */; };
 		81411E06F366FB60CB826304 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1F9A6929312A7B8BBA1D6A /* SessionStore.swift */; };
 		8193898BB220A6D6B8192621 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF9C99713B10A6B3FA9B071 /* NotificationManager.swift */; };
 		8E9C98C3F691D4544CA2BCA9 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66ADD95C933B21AE7E7AA673 /* IBMPlexMono-Medium.ttf */; };
 		90F91A13D4883D0973A7E17D /* AccountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADF7874288EF078082CB20A /* AccountSheet.swift */; };
 		95424F8187D76A110CC41A03 /* MotionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 436DB07C22BE09878B5BE1C9 /* MotionService.swift */; };
 		B155B1295961033B8C778EF0 /* ProfileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3BDA2C5EC274B9B14CB1C6 /* ProfileService.swift */; };
-		C16DBDAFF9C9FE91CD4C3066 /* AskAtlasViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50DE3B9291B36ECA2CDEEFA /* AskAtlasViewModel.swift */; };
 		CD1D3FB911615F3B8F853784 /* CheckInViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C549EA8927FC28F30F91FF /* CheckInViews.swift */; };
 		D0FE94C1165FCCCE4B5B880B /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = AAAF2E62DE5F522B380BE4FE /* PostHog */; };
 		E7048B3C71F7CDA0F6693811 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F0C101E43BE9A20364F6C1 /* ProfileViewModel.swift */; };
@@ -64,6 +59,7 @@
 		3362EFD2AFC185354CEE8E78 /* LearningPathwaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92AC97C7894A4E88D6D149D0 /* LearningPathwaysView.swift */; };
 		F33216593AC63917903FC068 /* LearningProfileOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A21B1043937A23336FAFB243 /* LearningProfileOnboardingView.swift */; };
 		FFAE9EF98ED1FFD2D06DDDFB /* SkyDictionaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 523A60DCDDF65D3D7970A659 /* SkyDictionaryView.swift */; };
+		C4B8E2D6F1A390574C2E6B80 /* TripsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E51B9D2F4086B1E5C7D3 /* TripsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,8 +76,6 @@
 		07A98489EDB9F15DFACB8379 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		0F72BE09278808BCB3265909 /* TonightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightView.swift; sourceTree = "<group>"; };
 		0FF9C99713B10A6B3FA9B071 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
-		126144E049BACA7B406BD70C /* AskAtlasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskAtlasView.swift; sourceTree = "<group>"; };
-		17CFD4340B208BD99D102949 /* ChallengesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengesViewModel.swift; sourceTree = "<group>"; };
 		1C5BFBD149ED4820E5B7F6FD /* Atlas.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Atlas.entitlements; sourceTree = "<group>"; };
 		215D40F00FC6298B0B9BD25D /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
 		2478C6878DBEB35B0D0FA143 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
@@ -107,7 +101,6 @@
 		70CF8438F55AC9E21B558318 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		72D96B57CF6C2C672FD45523 /* AlertRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertRefresh.swift; sourceTree = "<group>"; };
 		74828EBBED203F5347E76B9B /* NotificationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsView.swift; sourceTree = "<group>"; };
-		790353149ECBE2B63FEFE45B /* ChallengesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengesView.swift; sourceTree = "<group>"; };
 		7E52F9A02595EB60E47FEF04 /* AtlasTabShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasTabShell.swift; sourceTree = "<group>"; };
 		85E3E9564F66292426527C1D /* CheckInStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInStore.swift; sourceTree = "<group>"; };
 		902AD7BA8EC6E0832FA57299 /* Brand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
@@ -121,12 +114,10 @@
 		C027B6E78358EAFC30D06623 /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		C2523455AB1010EF59F30B81 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		C34375C0D63660B9D9394F5E /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
-		C50DE3B9291B36ECA2CDEEFA /* AskAtlasViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskAtlasViewModel.swift; sourceTree = "<group>"; };
 		CA74694F2E4BDC434928B124 /* AtlasCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AtlasCore; path = AtlasCore; sourceTree = SOURCE_ROOT; };
 		CD0A7FBB1D4F623D04A59F57 /* AtlasFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtlasFlowTests.swift; sourceTree = "<group>"; };
 		D0C549EA8927FC28F30F91FF /* CheckInViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInViews.swift; sourceTree = "<group>"; };
 		D22F876F1DE9D1ABBCA827F0 /* AtlasUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AtlasUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		D659E08E59EE514DA3CE3D43 /* ChallengeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeService.swift; sourceTree = "<group>"; };
 		DE1F9A6929312A7B8BBA1D6A /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		DE3B1DEC0075E2DEB90ED36E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E6F8E3FEA09E597EFCC67078 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
@@ -138,6 +129,7 @@
 		92AC97C7894A4E88D6D149D0 /* LearningPathwaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningPathwaysView.swift; sourceTree = "<group>"; };
 		A21B1043937A23336FAFB243 /* LearningProfileOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningProfileOnboardingView.swift; sourceTree = "<group>"; };
 		523A60DCDDF65D3D7970A659 /* SkyDictionaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyDictionaryView.swift; sourceTree = "<group>"; };
+		A7C3E51B9D2F4086B1E5C7D3 /* TripsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,25 +217,6 @@
 			path = Session;
 			sourceTree = "<group>";
 		};
-		4F13ADD8F4FCC46C3DA38ACE /* Challenges */ = {
-			isa = PBXGroup;
-			children = (
-				D659E08E59EE514DA3CE3D43 /* ChallengeService.swift */,
-				790353149ECBE2B63FEFE45B /* ChallengesView.swift */,
-				17CFD4340B208BD99D102949 /* ChallengesViewModel.swift */,
-			);
-			path = Challenges;
-			sourceTree = "<group>";
-		};
-		5361A765367DCD1E044004ED /* AskAtlas */ = {
-			isa = PBXGroup;
-			children = (
-				126144E049BACA7B406BD70C /* AskAtlasView.swift */,
-				C50DE3B9291B36ECA2CDEEFA /* AskAtlasViewModel.swift */,
-			);
-			path = AskAtlas;
-			sourceTree = "<group>";
-		};
 		5A8BFAA259A8D7564BB14266 /* Auth */ = {
 			isa = PBXGroup;
 			children = (
@@ -302,6 +275,7 @@
 		904F1E0FA04AB86DB4879230 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				B3D9F7A1C5E2846047B9D2F6 /* Trips */,
 				EDBE557F24BE933BAFFDE323 /* Assets.xcassets */,
 				1C5BFBD149ED4820E5B7F6FD /* Atlas.entitlements */,
 				F462E6BAFD5BEDE32C2E7982 /* AtlasApp.swift */,
@@ -311,11 +285,9 @@
 				9ED0C4494DAC4B1CA83421CD /* Alerts */,
 				D38E06EB01292E68CFF3BD7E /* Analytics */,
 				65345A49A4E78F6E49ED57F9 /* AppShell */,
-				5361A765367DCD1E044004ED /* AskAtlas */,
 				5A8BFAA259A8D7564BB14266 /* Auth */,
 				5B67BE99F700EE96E770387E /* Camera */,
 				93B1C1288FC4CFE2E437BD0F /* Capture */,
-				4F13ADD8F4FCC46C3DA38ACE /* Challenges */,
 				2CFCC30E4C631072DEE9A5CB /* CheckIn */,
 				DCFB65FE6ED6019EC845701F /* Design */,
 				B10C555E09E1B40631D6C7C4 /* Fonts */,
@@ -413,6 +385,15 @@
 			path = Design;
 			sourceTree = "<group>";
 		};
+		B3D9F7A1C5E2846047B9D2F6 /* Trips */ = {
+			isa = PBXGroup;
+			children = (
+				A7C3E51B9D2F4086B1E5C7D3 /* TripsView.swift */,
+			);
+			path = Trips;
+			sourceTree = "<group>";
+		};
+
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -521,11 +502,10 @@
 				3CBAB20C233DF084D9648FAA /* AlertScheduler.swift in Sources */,
 				45708116042D2D88527720F3 /* Analytics.swift in Sources */,
 				5975E788ADD51F68E1BB4051 /* AppSettings.swift in Sources */,
-				079755881A4FD34F0E10CDBF /* AskAtlasView.swift in Sources */,
-				C16DBDAFF9C9FE91CD4C3066 /* AskAtlasViewModel.swift in Sources */,
 				7172B86BF7F42FCE6953688A /* AtlasApp.swift in Sources */,
 				3B0DDC0C5CAB15BD1B6BA55F /* AtlasAppDelegate.swift in Sources */,
 				36429DC2690E505BBDA37BED /* AtlasTabShell.swift in Sources */,
+				C4B8E2D6F1A390574C2E6B80 /* TripsView.swift in Sources */,
 				60A5DB7C32832ED688B3D2C6 /* AuthService.swift in Sources */,
 				77244E688125DF8E14DC27A8 /* Brand.swift in Sources */,
 				F1D0F8214E350B3DF7651BF9 /* CameraController.swift in Sources */,
@@ -534,9 +514,6 @@
 				5043105CC1D568F5EEDA75E6 /* CaptureUploadService.swift in Sources */,
 				709D83EE5AEED2CEA44EF399 /* CaptureView.swift in Sources */,
 				20A7F5A7DB5520CB4CE25261 /* CaptureViewModel.swift in Sources */,
-				0CCD973D110E36EE8E226914 /* ChallengeService.swift in Sources */,
-				5169E53CA9CA3F088FD9A6B1 /* ChallengesView.swift in Sources */,
-				7F32A2897E7230B9C93BFB15 /* ChallengesViewModel.swift in Sources */,
 				5514C7D763C57B7038719F4B /* CheckInStore.swift in Sources */,
 				CD1D3FB911615F3B8F853784 /* CheckInViews.swift in Sources */,
 				0420A425086E9A3EEAAACD46 /* Config.swift in Sources */,
