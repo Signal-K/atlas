@@ -63,6 +63,9 @@ export interface ProgressInput {
   // A TripPlan is a PocketBase-backed plan. Local draft/localStorage trips
   // deliberately never reach this projector, so they cannot grant points.
   tripPlan?: TripPlan | null
+  // Every saved trip. A plan can hold several dated trips; pass them together
+  // so the first-trip award is earned once and every trip's extra legs count.
+  tripPlans?: readonly TripPlan[]
   firstTourBadge?: 'first_light' | null
   // Entry id -> sky-event kind, resolved by the caller (skyEvents join, recipe
   // fallback). Kept as input so this module stays free of Dexie and recipes.
@@ -126,7 +129,7 @@ function levelFor(points: number): { level: number; nextLevelAt: number | null }
  * later replace it with a server-backed idempotent ledger without changing the
  * rules represented here.
  */
-export function projectProgress({ observations, tripPlan = null, firstTourBadge = null, sightingKinds = {}, recipeOpens = [] }: ProgressInput): ProgressSummary {
+export function projectProgress({ observations, tripPlan = null, tripPlans, firstTourBadge = null, sightingKinds = {}, recipeOpens = [] }: ProgressInput): ProgressSummary {
   const awards: ProgressAward[] = []
   // A self-reported sky night is community attendance, not a sighting: it must
   // not also read as a check-in, a night out or a photo.
@@ -154,11 +157,16 @@ export function projectProgress({ observations, tripPlan = null, firstTourBadge 
     if (followedRecipeAdvice(entry, recipeOpens)) awards.push({ action: 'advice_followed', sourceId: entry.id, skill: 'photography', points: ADVICE_FOLLOWED_POINTS })
   }
 
-  if (tripPlan) {
-    awards.push({ action: 'trip_planned', sourceId: tripPlan.id, skill: 'planning', points: 20 })
-    // Legs after the first are extra stops; keyed by leg id so each is paid once.
-    for (const leg of tripPlan.legs.slice(1)) {
-      awards.push({ action: 'trip_leg', sourceId: leg.id, skill: 'planning', points: 5 })
+  // Several dated trips form one plan. The 20 points are keyed to the earliest
+  // trip, so saving another trip cannot farm them, while extra legs in any trip
+  // still earn their 5 points once each.
+  const plans = [...(tripPlans ?? (tripPlan ? [tripPlan] : []))].sort((a, b) => a.startDate.localeCompare(b.startDate))
+  if (plans.length > 0) {
+    awards.push({ action: 'trip_planned', sourceId: plans[0].id, skill: 'planning', points: 20 })
+    for (const plan of plans) {
+      for (const leg of plan.legs.slice(1)) {
+        awards.push({ action: 'trip_leg', sourceId: leg.id, skill: 'planning', points: 5 })
+      }
     }
   }
   if (firstTourBadge === 'first_light') awards.push({ action: 'first_tour', sourceId: 'first_light', skill: 'planning', points: 15 })
@@ -182,7 +190,7 @@ export function projectProgress({ observations, tripPlan = null, firstTourBadge 
     observingByKind,
     awards,
     milestones: [
-      { id: 'first-trip', label: 'First trip planned', achieved: tripPlan !== null },
+      { id: 'first-trip', label: 'First trip planned', achieved: plans.length > 0 },
       { id: 'first-check-in', label: 'First check-in', achieved: qualifying.length > 0 },
       { id: 'first-photo-published', label: 'First photo published', achieved: qualifying.some((entry) => entry.isPublic === true) },
       { id: 'first-guided-look', label: 'First guided look', achieved: firstTourBadge === 'first_light' },

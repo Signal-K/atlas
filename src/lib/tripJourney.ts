@@ -23,6 +23,23 @@ function clean(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
+// The planner asks this before it shows the public-transport action. A deploy
+// with no provider key (or no function at all) answers false, and the button
+// stays hidden rather than offering a check that cannot work.
+export async function fetchTransitAvailability(): Promise<boolean> {
+  try {
+    const response = await fetch('/trips/journey?status=1', {
+      signal: AbortSignal.timeout(6000),
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return false
+    const body = (await response.json()) as { configured?: unknown }
+    return body.configured === true
+  } catch {
+    return false
+  }
+}
+
 export async function fetchJourneyTime(
   from: { lat: number; lon: number },
   to: { lat: number; lon: number },

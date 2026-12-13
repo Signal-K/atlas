@@ -94,11 +94,17 @@ export function mapGoogleRoutesResponse(body: unknown): JourneyTime | JourneyFai
 
 export const onRequestGet = async (context: JourneyContext): Promise<Response> => {
   const url = new URL(context.request.url)
+  const key = context.env.GOOGLE_ROUTES_KEY
+
+  // The planner asks this before it shows the public-transport action, so a
+  // deploy without a provider key hides the button instead of offering a
+  // check that can only answer "not configured".
+  if (url.searchParams.get('status') === '1') return json({ configured: Boolean(key) })
+
   const from = parseLatLng(url.searchParams.get('from'))
   const to = parseLatLng(url.searchParams.get('to'))
   if (!from || !to) return json({ ok: false, reason: 'bad_request' }, 400)
 
-  const key = context.env.GOOGLE_ROUTES_KEY
   if (!key) return json({ ok: false, reason: 'not_configured' })
 
   try {

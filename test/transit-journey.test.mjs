@@ -29,6 +29,29 @@ test('a missing or malformed route is a value, not a crash', () => {
   assert.deepEqual(mapGoogleRoutesResponse(null), { ok: false, reason: 'no_route' })
 })
 
+test('the status probe reports whether a provider key is set', async () => {
+  const unconfigured = await onRequestGet({ request: request('status=1'), env: {} })
+  assert.equal(unconfigured.status, 200)
+  assert.deepEqual(await unconfigured.json(), { configured: false })
+
+  const configured = await onRequestGet({
+    request: request('status=1'), env: { GOOGLE_ROUTES_KEY: 'test-key' },
+  })
+  assert.deepEqual(await configured.json(), { configured: true })
+})
+
+test('the status probe never calls the provider', async () => {
+  let called = false
+  const original = globalThis.fetch
+  globalThis.fetch = async () => { called = true; return new Response('{}') }
+  try {
+    await onRequestGet({ request: request('status=1'), env: { GOOGLE_ROUTES_KEY: 'test-key' } })
+    assert.equal(called, false)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
 test('bad input is rejected without a provider key', async () => {
   const response = await onRequestGet({ request: request('from=59.4&to=24.7'), env: {} })
   assert.equal(response.status, 400)

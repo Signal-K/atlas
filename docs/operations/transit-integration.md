@@ -11,6 +11,10 @@ not set on any deployment yet.
   and `routingPreference: FEWER_TRANSFERS`.
 - The browser calls it from `src/lib/tripJourney.ts`. The planner shows the
   returned time and change count under the selected trip option.
+- `GET /trips/journey?status=1` answers `{ configured: boolean }` without
+  calling the provider. The planner asks this once per load and shows the
+  public-transport button only when a key is set, so an unconfigured deploy
+  does not offer a check that cannot work.
 - No key, no route, an upstream error, or a deployment without Pages Functions
   all return a small `{ ok: false, reason }` value. The planner keeps its
   straight-line estimate and says the real time is unavailable.
@@ -25,7 +29,8 @@ root `functions/` folder on every deploy, preview included.
 3. In Cloudflare Pages -> the `atlas` project -> Settings -> Environment
    variables, add `GOOGLE_ROUTES_KEY` for Production and Preview. It is a
    secret: do not add a `VITE_` prefix.
-4. Redeploy. Then tap "Check public transport time" on a saved trip option.
+4. Redeploy. The "Check public transport time" button appears on a trip option
+   once `/trips/journey?status=1` reports the key; tap it to test.
 
 `GOOGLE_ROUTES_KEY` is documented in `.env.example` and is never read by the
 frontend bundle.

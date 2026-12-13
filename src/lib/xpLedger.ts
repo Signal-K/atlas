@@ -3,7 +3,7 @@ import { db } from './db'
 import { projectProgress } from './progress'
 import { resolveSightingKinds } from './progressSnapshot'
 import { getRecipeOpens } from './recipeOpens'
-import { getActiveTripPlan } from './tripPlans'
+import { listTripPlans } from './tripPlans'
 import { ledgerKey, syncAwards } from './xpLedgerCore'
 import type { LedgerClient } from './xpLedgerCore'
 
@@ -57,10 +57,12 @@ async function runSync(): Promise<void> {
   const userId = pb.authStore.record?.id as string | undefined
   if (!userId || !pb.authStore.isValid || !navigator.onLine) return
   const observations = await db.observations.where('userId').equals(userId).toArray()
-  const tripPlan = await getActiveTripPlan().catch(() => null)
+  // Every saved trip counts, not just the one in force today: a second dated
+  // trip must not hide the legs of the first from the ledger.
+  const tripPlans = await listTripPlans()
   const summary = projectProgress({
     observations,
-    tripPlan,
+    tripPlans,
     firstTourBadge: pb.authStore.record?.first_tour_badge === 'first_light' ? 'first_light' : null,
     sightingKinds: await resolveSightingKinds(observations),
     recipeOpens: getRecipeOpens(),

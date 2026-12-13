@@ -2,6 +2,7 @@ import { pb } from './pocketbase'
 import { parsePbDate } from './pocketbaseDate'
 import type { City } from './cities'
 import { syncXpLedgerSoon } from './xpLedger'
+import { selectActiveTrip } from './tripPlanSelection'
 
 export const TRIP_MAX_LEGS = 6
 
@@ -181,16 +182,11 @@ export async function listTripPlans(): Promise<TripPlan[]> {
   }
 }
 
-// The trip in force today, else the next one starting, else the latest one.
-// The feed uses this to show the sky where the user will actually be.
+// The trip in force on `date`, else the next one starting, else the latest
+// one. The feed uses this to show the sky where the user will actually be,
+// and past check-ins ask for the plan that covered that past night.
 export async function getActiveTripPlan(date: Date = new Date()): Promise<TripPlan | null> {
-  const trips = await listTripPlans()
-  if (trips.length === 0) return null
-  const covering = trips.find((trip) => tripCoversDate(trip, date))
-  if (covering) return covering
-  const todayKey = dateKeyForTimeZone(date)
-  const upcoming = trips.filter((trip) => trip.startDate > todayKey)
-  return upcoming[0] ?? trips[trips.length - 1]
+  return selectActiveTrip(await listTripPlans(), dateKeyForTimeZone(date))
 }
 
 export interface SaveTripPlanInput {

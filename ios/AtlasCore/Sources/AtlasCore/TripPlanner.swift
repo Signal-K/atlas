@@ -231,7 +231,8 @@ public enum TripPlanner {
 
     // MARK: Plan
 
-    /// The nearest dark-sky places reachable by `mode`, darker options first, then nearer ones.
+    /// The nearest darker places reachable by `mode`. Listed sites come first; when none is
+    /// inside reach, estimated open-country spots fill the list.
     public static func options(latitude: Double, longitude: Double, mode: TravelMode, limit: Int = 3) -> NearbyTrips? {
         guard let origin = lightPollution(latitude: latitude, longitude: longitude) else { return nil }
 
@@ -314,7 +315,7 @@ public enum TripPlanner {
                     bortleGain: gain,
                     isEstimated: true)))
             }
-            guard let maxGain = candidates.map(\.option.bortleGain).max() else { continue }
+            guard let maxGain = candidates.map({ $0.option.bortleGain }).max() else { continue }
             // Best sky for this distance, preferring a direction not already offered.
             let pick = candidates.first { $0.option.bortleGain == maxGain && !usedDirections.contains($0.direction) }
                 ?? candidates.first { $0.option.bortleGain == maxGain }

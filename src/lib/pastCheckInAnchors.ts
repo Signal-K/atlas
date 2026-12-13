@@ -127,8 +127,10 @@ export async function anchorsForDate(
   }
 
   // --- Tier 2: a trip-plan leg covering the date ----------------------------
+  // Ask for the plan in force on this date, not today's plan: an account can
+  // keep several dated trips, and a past night may belong to a different one.
   try {
-    const plan = await getActiveTripPlan()
+    const plan = await getActiveTripPlan(noon)
     if (plan) {
       const leg = activeLegFor(plan, noon)
       if (leg) {
