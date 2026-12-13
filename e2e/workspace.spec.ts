@@ -101,8 +101,12 @@ test('sidebar has only the requested destinations and skills and history use jou
 
 test('sidebar collapse persists and the feed shows source metrics with equipment filters', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await expect(page.getByRole('region', { name: "Tonight's scorecard" })).toContainText('22%')
-  await expect(page.getByRole('region', { name: "Tonight's scorecard" })).toContainText('7%')
+  const scorecard = page.getByRole('region', { name: "Tonight's scorecard" })
+  await expect(scorecard).toContainText('22%')
+  await expect(scorecard).toContainText('7%')
+  for (const label of ['Cloud', 'Rain', 'Moon', 'Sunset', 'Dark', 'Dawn']) {
+    await expect(scorecard).toContainText(label)
+  }
   await page.getByText('Seven-night forecast', { exact: true }).click()
   await expect(page.getByRole('region', { name: 'Seven-night forecast' })).toContainText('22%')
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()

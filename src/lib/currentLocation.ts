@@ -150,7 +150,7 @@ export function useCurrentLocation(geo: ReturnType<typeof useLocationSeed>) {
     // code that needs some point on the globe -- they are never presented as
     // the visitor's place, and no time zone is attached so times fall back to
     // the viewer's own rather than Melbourne's.
-    return { name: 'Location not set', lat: DEFAULT_CITY.lat, lon: DEFAULT_CITY.lon, source: 'default' }
+    return { name: 'your location', lat: DEFAULT_CITY.lat, lon: DEFAULT_CITY.lon, source: 'default' }
   }, [trip, tripPlan, manualCity, geo.coordinates, geoName])
 
   return { current, manualCity, setManualLocation }

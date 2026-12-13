@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense, type CSSProperties, type ReactNode, type FormEvent } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Starfield } from './components/mobile/Starfield'
 const FeedBriefing = lazy(() => import('./components/FeedBriefing').then(module => ({ default: module.FeedBriefing })))
@@ -28,6 +28,7 @@ import { startPolarCheckout } from './lib/entitlement'
 import { SKY_PASS_SUMMARY } from './lib/pricing'
 import { PastCheckInSheet } from './components/mobile/PastCheckInSheet'
 import { ToastProvider } from './components/mobile/Toast'
+import { MobileIcon, type MobileIconName } from './components/mobile/MobileIcon'
 import { useEntryPhotoUrl } from './lib/useEntryPhotoUrl'
 import { getPreferredEventTypes } from './lib/eventPreferences'
 import { storeGear } from './lib/deepSkyTonight'
@@ -41,21 +42,6 @@ const ObjectDictionary = lazy(() => import('./components/ObjectDictionary').then
 const DictionaryTargetDetails = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.DictionaryTargetDetails })))
 const SavedDictionaryTargets = lazy(() => import('./components/ObjectDictionary').then(module => ({ default: module.SavedDictionaryTargets })))
 
-type IconName = 'feed' | 'collections' | 'calendar' | 'journal' | 'search' | 'account' | 'skills' | 'settings' | 'dictionary'
-const paths: Record<IconName, string> = {
-  dictionary: 'M4 20V4h7l1 2 1-2h7v16h-7l-1 2-1-2H4z M12 6v16 M7 8h2 M15 8h2',
-  skills: 'M12 3v6 M5 14v6 M19 14v6 M5 14V9h14v5 M9 3h6',
-  settings: 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
-  feed: 'M5 5h14v14H5z',
-  collections: 'M7 4h10v6H7z M4 14h6v6H4z M14 14h6v6h-6z',
-  calendar: 'M4 6h16v14H4z M8 3v6 M16 3v6 M4 11h16',
-  journal: 'M4 5h7v15H4z M14 5h6v15h-6z',
-  search: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
-  account: 'M20 21a8 8 0 0 0-16 0 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
-}
-function Icon({ name }: { name: IconName }) {
-  return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
-}
 function JournalEntryCard({ entry }: { entry: ObservationLogEntry }) {
   const photoUrl = useEntryPhotoUrl(entry.photo)
   return <article className="journal-entry">
@@ -92,16 +78,19 @@ function Sheet({ title, children, close }: { title: string; children: ReactNode;
   }, [])
   return <dialog ref={ref} className="sheet" aria-label={title} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close() }}><header><h2>{title}</h2><button type="button" onClick={close} aria-label="Close">×</button></header>{children}</dialog>
 }
-const NAV_ITEMS: { to: string; name: string; icon: IconName }[] = [
-  { to: '/app/hub', name: 'Feed', icon: 'feed' },
-  { to: '/app/dictionary', name: 'Dictionary', icon: 'dictionary' },
-  { to: '/app/journal', name: 'Journal', icon: 'journal' },
-  { to: '/app/skills', name: 'Skills tree', icon: 'skills' },
-  { to: '/app/settings', name: 'Settings', icon: 'settings' },
+type NavItem = { to: string; name: string; icon: MobileIconName; tint: string }
+// The rail shows icons only. Settings and the collapse control form its
+// bottom row; the mobile menu repeats every destination with a text label.
+// Each destination keeps its own muted tint, so the icon reads as itself
+// before it is selected.
+const RAIL_ITEMS: NavItem[] = [
+  { to: '/app/hub', name: 'Feed', icon: 'sparkle', tint: '#b8adf6' },
+  { to: '/app/dictionary', name: 'Dictionary', icon: 'book', tint: '#9dc3ea' },
+  { to: '/app/journal', name: 'Journal', icon: 'journal', tint: '#e8b27c' },
+  { to: '/app/skills', name: 'Skills tree', icon: 'trophy', tint: '#91cfa9' },
 ]
-// Keep the workbench directly addressable in development without adding a
-// development-only destination to the production-shaped primary navigation.
-const NAV = NAV_ITEMS
+const SETTINGS_ITEM: NavItem = { to: '/app/settings', name: 'Settings', icon: 'gear', tint: '#d5a2d3' }
+const NAV = [...RAIL_ITEMS, SETTINGS_ITEM]
 const GEAR_OPTIONS: { value: Equipment; label: string }[] = [
   { value: 'eye', label: 'Naked eye' }, { value: 'binoculars', label: 'Binoculars' },
   { value: 'small', label: 'Small scope' }, { value: 'large', label: 'Large scope' },
@@ -231,6 +220,13 @@ function Workspace() {
   function closeMobileMenu(restoreFocus = true) {
     setMobileMenuOpen(false)
     if (restoreFocus) requestAnimationFrame(() => mobileMenuButtonRef.current?.focus())
+  }
+  function toggleSidebar() {
+    const next = !collapsed
+    trackEvent('Sidebar toggled', { collapsed: next })
+    setCollapsed(next)
+    localStorage.setItem('atlas-sidebar-collapsed', next ? '1' : '0')
+    setWorkspaceValue(scopeId, 'preference:sidebar', next)
   }
   useEffect(() => {
     if (!mobileMenuOpen) return
@@ -377,38 +373,40 @@ function Workspace() {
   }
 
   return <div className={`atlas-workspace${collapsed ? ' rail-collapsed' : ''}`}>
-    <div className="workspace-stars"><Starfield dark palette="mono" motion="static" density={110} /></div>
+    <div className="workspace-stars"><Starfield dark palette="sky" motion="static" density={220} /></div>
     <nav className="workspace-mobile-nav" aria-label="Primary mobile">
       <NavLink to="/app/hub" className="mobile-workspace-mark" aria-label="Atlas home" onClick={() => closeMobileMenu(false)}>Atlas</NavLink>
       <button ref={mobileMenuButtonRef} type="button" className="mobile-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-links" onClick={() => setMobileMenuOpen(open => !open)}>{mobileMenuOpen ? 'Close' : 'Menu'}</button>
       <div ref={mobileMenuPanelRef} id="mobile-primary-links" className="mobile-primary-links" hidden={!mobileMenuOpen}>
-        {NAV.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => `mobile-rail-button rail-${item.icon}${isActive ? ' active' : ''}`} onClick={() => closeMobileMenu()}><Icon name={item.icon} /><span>{item.name}</span></NavLink>)}
+        {NAV.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => `mobile-rail-button${isActive ? ' active' : ''}`} style={{ color: item.tint }} onClick={() => closeMobileMenu()}><MobileIcon name={item.icon} size={20} /><span>{item.name}</span></NavLink>)}
       </div>
     </nav>
+    {collapsed && <button type="button" className="rail-restore" aria-label="Expand sidebar" onClick={toggleSidebar}><MobileIcon name="chevron" size={18} /></button>}
     <nav className="workspace-rail" aria-label="Primary">
       <NavLink to="/app/hub" className="workspace-mark" aria-label="Atlas home">Atlas</NavLink>
-      <button type="button" className="rail-collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => { trackEvent('Sidebar toggled', { collapsed: !collapsed }); setCollapsed(!collapsed); localStorage.setItem('atlas-sidebar-collapsed', collapsed ? '0' : '1'); setWorkspaceValue(scopeId, 'preference:sidebar', !collapsed) }}>{collapsed ? '›' : '‹'}<span className="rail-label">Collapse</span></button>
-      <div className="rail-pages">{NAV.map(item => <NavLink key={item.to} to={item.to} title={item.name} aria-label={item.name} className={({ isActive }) => `rail-button rail-${item.icon}${isActive ? ' active' : ''}`}><Icon name={item.icon} /><span className="rail-label">{item.name}</span></NavLink>)}</div>
-
+      <div className="rail-pages">{RAIL_ITEMS.map(item => <NavLink key={item.to} to={item.to} data-label={item.name} aria-label={item.name} className={({ isActive }) => `rail-button${isActive ? ' active' : ''}`} style={{ '--rail-tint': item.tint } as CSSProperties}><MobileIcon name={item.icon} size={20} /></NavLink>)}</div>
+      <div className="rail-bottom">
+        <NavLink to={SETTINGS_ITEM.to} data-label={SETTINGS_ITEM.name} aria-label={SETTINGS_ITEM.name} className={({ isActive }) => `rail-button${isActive ? ' active' : ''}`} style={{ '--rail-tint': SETTINGS_ITEM.tint } as CSSProperties}><MobileIcon name={SETTINGS_ITEM.icon} size={20} /></NavLink>
+        <button type="button" className="rail-collapse" aria-label="Collapse sidebar" onClick={toggleSidebar}><MobileIcon name="chevron" size={18} /></button>
+      </div>
     </nav>
     <Suspense fallback={<p className="empty-state" role="status">Loading…</p>}><main className={`workspace-document ${view === 'collections' ? 'workspace-document-wide' : ''}`}>
-      <div className="document-tools"><button type="button" onClick={() => setLocationOpen(true)}>{city.name} <span aria-hidden="true">⌄</span></button>{view !== 'dictionary' && <label className="document-search"><Icon name="search" /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label>}</div>
+      <div className="document-tools"><button type="button" className={city.source === 'default' ? 'location-unset' : undefined} onClick={() => setLocationOpen(true)}>{city.source === 'default' ? 'Set your location' : city.name} <span aria-hidden="true">⌄</span></button>{view !== 'dictionary' && <label className="document-search"><MobileIcon name="search" size={15} /><input ref={searchRef} type="search" aria-label="Search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} /></label>}</div>
       <header className="document-heading"><h1>{title}</h1>{view === 'journal' && <div className="journal-actions"><button type="button" className="quiet-button" onClick={() => setComposeOpen(true)}>Add entry</button><button type="button" className="quiet-button" onClick={() => setPastCheckInOpen(true)}>Check in to a past night</button></div>}</header>
       {view === 'dictionary' && <label className="dictionary-search">
-        <Icon name="search" /><input ref={searchRef} type="search" aria-label="Search the Sky Dictionary" placeholder="Search names, aliases or constellations" value={query} onChange={event => setQuery(event.target.value)} />
+        <MobileIcon name="search" size={18} /><input ref={searchRef} type="search" aria-label="Search the Sky Dictionary" placeholder="Search names, aliases or constellations" value={query} onChange={event => setQuery(event.target.value)} />
       </label>}
       {message && <p className="workspace-message" role="status">{message}</p>}
       {view === 'dictionary' ? <ObjectDictionary city={city} query={query} saved={targetIds} onOpen={setObjectDetail} /> : view === 'inspect' ? <ComponentWorkbench city={city} /> : view === 'skills' ? <SkillsTree entries={entries} userId={scopeId} /> : view === 'collections' ? <div className="collection-grid">{EVENT_CATEGORIES.filter(item => item.id !== 'guides' && item.label.toLowerCase().includes(query.toLowerCase())).map(item => {
         const count = events.filter(event => item.kinds.includes(event.kind)).length
         return <button type="button" className="collection-tile" key={item.id} onClick={() => navigate(`/app/hub?category=${item.id}`)}><strong>{item.label}</strong><footer><span className="tile-mark" aria-hidden="true">✦</span><span>{count} {count === 1 ? 'event' : 'events'}</span></footer></button>
-      })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
+      })}</div> : view === 'account' ? <section className="account-content"><h2>{user ? user.email : 'A space for your sky'}</h2><p>{user ? 'Your calendar and journal are connected to your account.' : 'Explore the sky and keep notes on this device. Sign in to keep your observations across devices.'}</p><button type="button" className="quiet-button" onClick={() => user ? signOut() : setAuthOpen(true)}>{user ? 'Sign out' : 'Sign in / create account'}</button><section><h2>Sky Pass</h2>{user?.entitled ? <p>Sky Pass is active on your account.</p> : <><p>{SKY_PASS_SUMMARY}</p><button type="button" className="quiet-button" disabled={checkoutLoading} onClick={() => void upgrade()}>{checkoutLoading ? 'Opening checkout…' : user ? 'Upgrade to Sky Pass' : 'Sign in to upgrade'}</button>{checkoutError && <p role="alert">{checkoutError}</p>}</>}</section><section><h2>Sync</h2><p>{!user ? 'Sign in to sync your journal, lessons and preferences across devices.' : syncPending ? `${syncPending} workspace changes waiting to sync.` : 'Workspace changes saved. Journal retries run on reconnect.'}</p></section><section><h2>Location</h2><p>{city.source === 'default' ? 'Not set yet' : city.name}</p><button type="button" className="text-button" onClick={() => setLocationOpen(true)}>Change location</button></section></section> : view === 'journal' ? <section className="journal-list" aria-label="Observation history"><p className="document-intro">Your observing nights, in order. Photos and past-night check-ins stay with each entry.</p>{journalEntries.length === 0 ? <p className="empty-state">{query ? 'No observations match your search.' : 'No entries yet. Start with something you noticed tonight.'}</p> : [...journalMonths].map(([month, monthEntries]) => <section className="journal-month" key={month}><h2>{month}</h2>{monthEntries.map(entry => <JournalEntryCard entry={entry} key={entry.id} />)}</section>)}</section> : <>
         {view === 'feed' ? <>
           <div className="equipment-filter" role="group" aria-label="Your gear">{GEAR_OPTIONS.map(({ value, label }) => <button type="button" key={value} aria-pressed={equipment === value} onClick={() => chooseGear(value)}>{label}</button>)}</div>
           <DailyFocus city={city} equipment={equipment} onRecommendation={setFeaturedTarget} onOpenTarget={setDetail} onShowMore={revealMoreTonight} />
-          {targetIds.length > 0 && <SavedDictionaryTargets ids={targetIds} city={city} onOpen={setObjectDetail} />}
           <FeedBriefing city={city} equipment={equipment} catalogueKey={events.map(event => `${event.id}:${event.updatedAt}`).join('|')} />
           <details ref={feedMoreRef} className="feed-more" id="feed-more" open={feedMoreOpen} onToggle={event => setFeedMoreOpen(event.currentTarget.open)}>
-            <summary>More targets and events <span>{loading ? 'Loading…' : 'Explore the rest of tonight’s sky'}</span></summary>
+            <summary>More targets and events</summary>
             {feedMoreOpen && <>
               {targetIds.length > 0 && <SavedDictionaryTargets ids={targetIds} city={city} onOpen={setObjectDetail} extended />}
               <FeedMoreTonight city={city} equipment={equipment} events={filtered} featuredTarget={featuredTarget} preferredValues={preferredValues} query={query} saved={saved} pending={pending} onOpen={event => { trackEvent('Event details opened', { event_id: event.id, kind: event.kind }); setDetail(event) }} onToggleSave={event => void toggleSave(event)} />

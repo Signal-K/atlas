@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 
 // Decorative animated star field, ported from the Atlas Mobile Claude
 // Design mockup's buildStarfield(): a seeded PRNG dot field. Deterministic
@@ -12,7 +12,7 @@ import { useMemo } from 'react'
 // what should have read as "stars over a night sky" read as "stars over a
 // colour gradient". The background behind this field is near-black
 // (--bg, #0a0a11) and flat now, which is the intent.
-export type StarfieldPalette = 'multicolour' | 'cool' | 'ember' | 'mono'
+export type StarfieldPalette = 'multicolour' | 'cool' | 'ember' | 'mono' | 'sky'
 export type StarfieldMotion = 'drift' | 'static'
 
 const PALETTES: Record<StarfieldPalette, (dark: boolean) => string[]> = {
@@ -20,6 +20,20 @@ const PALETTES: Record<StarfieldPalette, (dark: boolean) => string[]> = {
   cool: () => ['oklch(.72 .12 250)', 'oklch(.74 .12 210)', 'oklch(.70 .12 288)'],
   ember: () => ['oklch(.76 .13 60)', 'oklch(.72 .13 25)', 'oklch(.74 .10 95)'],
   mono: (dark) => [dark ? 'oklch(.9 .01 280)' : 'oklch(.45 .02 280)'],
+  // Sky colours: mostly cool stars with a few warm and lilac ones. Chroma
+  // stays low so the field reads as sky, not confetti.
+  sky: () => [
+    'oklch(.91 .02 270)',
+    'oklch(.82 .14 262)',
+    'oklch(.80 .12 238)',
+    'oklch(.83 .12 300)',
+    'oklch(.85 .11 208)',
+    'oklch(.88 .07 85)',
+    'oklch(.84 .16 66)',
+    'oklch(.79 .13 300)',
+    'oklch(.80 .13 238)',
+    'oklch(.89 .03 260)',
+  ],
 }
 
 function makeRng(seed: number) {
@@ -65,7 +79,7 @@ export function Starfield({
         <i
           key={d.key}
           className="az-starfield-dot"
-          style={{ left: d.left, top: d.top, width: d.size, height: d.size, background: d.color, opacity: d.opacity }}
+          style={{ left: d.left, top: d.top, width: d.size, height: d.size, background: d.color, opacity: d.opacity, '--star': d.color } as CSSProperties}
         />
       ))}
     </div>

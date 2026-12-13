@@ -31,7 +31,7 @@ export function DailyFocus({ city, equipment, onRecommendation, onOpenTarget, on
   useEffect(() => { onRecommendation?.(chosen) }, [chosen, onRecommendation])
 
   return <section className="daily-focus" aria-label="Daily observing focus" data-component="daily-focus">
-    <div className="briefing-heading"><h2>One thing to see</h2><span className="data-label">Tonight’s pick</span></div>
+    <h2>One thing to see</h2>
     {chosen ? <>
       <h3>{chosen.title}</h3><p>{chosen.description}</p>
       <div className="focus-actions"><button type="button" className="quiet-button" onClick={() => onOpenTarget(chosen)}>View target details</button><button type="button" className="text-button" onClick={onShowMore}>See more tonight <span aria-hidden="true">↓</span></button></div>

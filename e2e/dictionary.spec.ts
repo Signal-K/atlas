@@ -21,16 +21,15 @@ test('Dictionary saves a real object to both feeds and remembers removal', async
   await object.getByRole('button', { name: 'Close' }).click()
 
   await page.goto('/app/hub')
-  const regular = page.getByRole('region', { name: 'Saved targets', exact: true })
-  await expect(regular.getByRole('button', { name: /Andromeda Galaxy/ })).toBeVisible()
+  // Saved targets live in the feed's "More targets and events" section now.
   await page.locator('#feed-more > summary').click()
-  const extended = page.getByRole('region', { name: 'Saved targets in extended feed' })
-  await expect(extended.getByRole('button', { name: /Andromeda Galaxy/ })).toBeVisible()
-  await extended.getByRole('button', { name: /Andromeda Galaxy/ }).click()
+  const saved = page.getByRole('region', { name: 'Saved targets in extended feed' })
+  await expect(saved.getByRole('button', { name: /Andromeda Galaxy/ })).toBeVisible()
+  await saved.getByRole('button', { name: /Andromeda Galaxy/ }).click()
   await object.getByRole('button', { name: 'Remove from Feed' }).click()
   await object.getByRole('button', { name: 'Close' }).click()
   await page.reload()
-  await expect(regular).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Saved targets in extended feed' })).toHaveCount(0)
 })
 
 test('saved Dictionary targets are shared by two signed-in browser contexts', async ({ browser, baseURL }) => {
@@ -87,7 +86,8 @@ test('saved Dictionary targets are shared by two signed-in browser contexts', as
     await expect.poll(() => [...shared.values()].filter(row => row.value === true).length).toBe(1)
 
     await b.goto(baseURL + '/app/hub')
-    const saved = b.getByRole('region', { name: 'Saved targets', exact: true })
+    await b.locator('#feed-more > summary').click()
+    const saved = b.getByRole('region', { name: 'Saved targets in extended feed' })
     await saved.getByRole('button', { name: /Andromeda Galaxy/ }).click()
     await b.getByRole('button', { name: 'Remove from Feed' }).click()
     await expect.poll(() => [...shared.values()].filter(row => row.value === false).length).toBe(1)
