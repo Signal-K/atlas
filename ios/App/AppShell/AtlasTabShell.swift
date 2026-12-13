@@ -12,7 +12,8 @@ struct AtlasTabShell: View {
     let router: NotificationRouter
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selection: AtlasTab = .tonight
+    // `-AtlasOpenTrips` (testing / screenshots): open the trip planner on arrival.
+    @State private var selection: AtlasTab = ProcessInfo.processInfo.arguments.contains("-AtlasOpenTrips") ? .trips : .tonight
     @State private var savedTargets = SavedSkyTargetState()
 
     var body: some View {
@@ -29,6 +30,12 @@ struct AtlasTabShell: View {
                 .tag(AtlasTab.tonight)
                 .tabItem {
                     Label("Tonight", systemImage: "moon.stars")
+                }
+
+            TripsView(session: session, client: client, tonight: tonight)
+                .tag(AtlasTab.trips)
+                .tabItem {
+                    Label("Trips", systemImage: "map")
                 }
 
             CaptureView(session: session)
@@ -95,6 +102,7 @@ struct AtlasTabShell: View {
 
 private enum AtlasTab: Hashable {
     case tonight
+    case trips
     case capture
     case learningPathways
     case dictionary

@@ -116,7 +116,7 @@ The curated ingest (`scripts/seed-curated-window.mjs`) only writes moon phases, 
 There are two trip models.
 
 - `src/lib/trips.ts` stores holiday windows in `localStorage` (`atlas-trips`). No server row, no analytics event. Used as a location override and as a past-check-in anchor (`anchor_source: 'trip'`).
-- `src/lib/tripPlans.ts` is the real plan: one `atlas_trip_plans` row per user (legs, equipment, interests, generated guides). Saving fires `Saved trip plan` from `src/components/mobile/ItineraryBuilderSheet.tsx`. Deleting fires `Deleted trip plan`. This is Sky Pass (`src/pages/PlannerPage.tsx`).
+- `src/lib/tripPlans.ts` is the real plan: one `atlas_trip_plans` row per saved trip (legs, equipment, interests, travel mode, origin snapshot, generated guides). An account can keep several dated trips; the feed resolves which one is in force. Saving fires `Saved trip plan`, deleting fires `Deleted trip plan`. This is Sky Pass.
 
 "First trip planned" can be the first `atlas_trip_plans` create, or the first `Saved trip plan` event. The localStorage trips will not show up in that count.
 

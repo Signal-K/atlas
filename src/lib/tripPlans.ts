@@ -5,6 +5,25 @@ import { syncXpLedgerSoon } from './xpLedger'
 
 export const TRIP_MAX_LEGS = 6
 
+// Must match the travel_mode select values in the PocketBase migration and
+// the TravelMode enum in the iOS app.
+export const TRAVEL_MODE_IDS = ['cycling', 'transit', 'car'] as const
+export type TravelModeId = (typeof TRAVEL_MODE_IDS)[number]
+
+// Snapshot of the search that produced a saved trip, so it still reads
+// "7 -> 2" after the user moves or the local light-pollution estimate changes.
+export interface TripOrigin {
+  label: string
+  lat: number
+  lon: number
+  bortle: number
+  destinationBortle?: number
+  distanceKm?: number
+  travelMinutes?: number
+  source?: string
+  estimated?: boolean
+}
+
 export interface TripLeg {
   // A city can occur more than once in a journey (for example, outbound and
   // return stays). City/date is not a durable identity: guides, React rows,
@@ -47,6 +66,8 @@ export interface TripPlan {
   // EVENT_CATEGORIES ids from eventCategories.ts.
   interests: string[]
   guides: Record<string, TripLegGuide> // keyed by TripLeg.id
+  travelMode?: TravelModeId
+  origin?: TripOrigin
 }
 
 function cityKey(city: City): string {
@@ -118,6 +139,10 @@ function parseTripRecord(record: Record<string, unknown>): TripPlan {
     equipment: safeParseArray<string>(record.equipment_json as string),
     interests: safeParseArray<string>(record.interests_json as string),
     guides: safeParseObject<Record<string, TripLegGuide>>(record.guide_json as string) ?? {},
+    travelMode: TRAVEL_MODE_IDS.includes(record.travel_mode as TravelModeId)
+      ? (record.travel_mode as TravelModeId)
+      : undefined,
+    origin: safeParseObject<TripOrigin>(record.origin_json as string) ?? undefined,
   }
 }
 
@@ -140,17 +165,32 @@ function safeParseObject<T>(raw: string | undefined): T | null {
   }
 }
 
-// A Sky Pass account has at most one trip at a time -- atlas_trip_plans has
-// a unique index on `user`, so this is the only read path callers need.
-export async function getActiveTripPlan(): Promise<TripPlan | null> {
+// Every trip in the account's plan, earliest first. A plan holds more than
+// one trip (a weekend away this month, another next month).
+export async function listTripPlans(): Promise<TripPlan[]> {
   const userId = pb.authStore.record?.id
-  if (!userId || !pb.authStore.isValid) return null
+  if (!userId || !pb.authStore.isValid) return []
   try {
-    const record = await pb.collection('atlas_trip_plans').getFirstListItem(`user = "${userId}"`)
-    return parseTripRecord(record)
+    const records = await pb.collection('atlas_trip_plans').getFullList({
+      filter: pb.filter('user = {:user}', { user: userId }),
+      sort: 'start_date',
+    })
+    return records.map(parseTripRecord)
   } catch {
-    return null
+    return []
   }
+}
+
+// The trip in force today, else the next one starting, else the latest one.
+// The feed uses this to show the sky where the user will actually be.
+export async function getActiveTripPlan(date: Date = new Date()): Promise<TripPlan | null> {
+  const trips = await listTripPlans()
+  if (trips.length === 0) return null
+  const covering = trips.find((trip) => tripCoversDate(trip, date))
+  if (covering) return covering
+  const todayKey = dateKeyForTimeZone(date)
+  const upcoming = trips.filter((trip) => trip.startDate > todayKey)
+  return upcoming[0] ?? trips[trips.length - 1]
 }
 
 export interface SaveTripPlanInput {
@@ -159,12 +199,12 @@ export interface SaveTripPlanInput {
   legs: TripLeg[]
   equipment: string[]
   interests: string[]
+  travelMode?: TravelModeId
+  origin?: TripOrigin
 }
 
-// Creates the trip, or replaces the existing one if a trip already exists --
-// this is what enforces "one trip at a time" client-side (the unique index
-// on `user` enforces it server-side). Replacing clears any previously
-// generated guide, since a changed itinerary invalidates it.
+// Adds a new trip to the plan. This never replaces an existing trip: the plan
+// is a list of dated trips, and the feed resolves which one is in force.
 export async function saveTripPlan(input: SaveTripPlanInput): Promise<TripPlan> {
   const userId = pb.authStore.record?.id
   if (!userId || !pb.authStore.isValid) throw new Error('Sign in to plan a trip.')
@@ -186,10 +226,11 @@ export async function saveTripPlan(input: SaveTripPlanInput): Promise<TripPlan> 
     interests_json: JSON.stringify(input.interests),
     guide_json: '{}',
     guide_generated_at: null,
+    travel_mode: input.travelMode ?? '',
+    origin_json: input.origin ? JSON.stringify(input.origin) : '',
   }
 
-  const existing = await getActiveTripPlan()
-  const record = existing ? await pb.collection('atlas_trip_plans').update(existing.id, payload) : await pb.collection('atlas_trip_plans').create(payload)
+  const record = await pb.collection('atlas_trip_plans').create(payload)
   const trip = parseTripRecord(record)
   // A paid itinerary is also an active location source. Notify the running
   // shell immediately rather than waiting for its periodic re-check.

@@ -216,8 +216,13 @@ export function estimateLightPollution(lat: number, lon: number): LightPollution
 
   const cityDistance = nearestCity?.distanceKm ?? 250
   const cityBasedBortle = estimateBortleFromCityDistance(cityDistance)
+  // A reserve 20 km away really does help, but one 45 km away does not make a
+  // city centre dark. The old 60 km window made urban origins read as Bortle 5
+  // and left cyclists with no darker place to ride to at all.
   const bortleClass =
-    nearestDarkSite && nearestDarkSite.distanceKm < 60 ? Math.min(cityBasedBortle, nearestDarkSite.bortleClass + 1) : cityBasedBortle
+    nearestDarkSite && nearestDarkSite.distanceKm < 25
+      ? Math.min(cityBasedBortle, nearestDarkSite.bortleClass + 1)
+      : cityBasedBortle
 
   return {
     bortleClass,
@@ -282,7 +287,7 @@ export function formatTripDriveTime(estimatedTravelMinutes: number): string {
 export function directionsUrl(
   site: DarkSkySite,
   origin?: { lat: number; lon: number },
-  mode: 'driving' | 'transit' = 'driving',
+  mode: 'driving' | 'transit' | 'bicycling' = 'driving',
 ): string {
   const params = new URLSearchParams({
     api: '1',

@@ -35,3 +35,21 @@ Sold only through StoreKit 2 (`SkyPass/StoreKitProvider.swift`); no Polar link e
 - **Analytics** (`Analytics/`): PostHog via the first-party `/uplink` proxy. Set `ATLAS_POSTHOG_KEY` (the web's public `VITE_POSTHOG_KEY`) per build; empty means every call is a no-op.
 - Fixtures: `-AtlasEquipment <phone|binoculars|telescope>`, `-AtlasResetOnboarding`, `-AtlasOpenSky`, `-AtlasOpenSettings`.
 - **Check-in** (`CheckIn/`, `AtlasCore/CheckIn.swift`): while an event is on (`TonightPlanner.activeNow`), a big "Happening now" card tops Tonight. The sheet records how it went and an optional note into `atlas_observations` with the web's field names; the derived Moon (a non-PocketBase id) is sent without the `event` relation. Guests are sent to sign in. Fixtures: `-AtlasOpenCheckIn`, `-AtlasFixtureCheckInFail`.
+
+## Trips (plan a darker-sky night)
+
+- **Trips tab** (`Trips/`): finds the nearest dark-sky places from the current location and
+  ranks them for cycling, public transport and car. Each option shows the light pollution at
+  home and at the destination, plus how many Bortle steps the sky improves. All distances and
+  times are straight-line estimates; the screen says so.
+- **Logic** (`AtlasCore/TripPlanner.swift`, catalog in `AtlasCore/DarkSkySites.swift`): a port
+  of `src/lib/darkSky.ts` and the travel-mode slice of the web planner. Travelling modes are
+  15 km/h for 90 min by bike, 45 km/h for 150 min by public transport (plus 20 min access) and
+  70 km/h for 240 min by car. Keep this list and `DarkSkySites.all` in step with the web.
+- **Saving**: writes the same `atlas_trip_plans` fields as the web, including the
+  `travel_mode` (`cycling` / `transit` / `car`) and `origin_json` columns.
+  A save is only marked as synced after PocketBase confirms it;
+  guests, signed-out users and network failures keep the trip on this device with a visible
+  "This device only" badge.
+- Fixtures: `-AtlasOpenTrips` opens the tab directly; `-AtlasFixtures` / `-AtlasFixtureSignedIn`
+  use a failing service so the on-device fallback can be checked without a backend.

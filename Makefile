@@ -1,4 +1,4 @@
-.PHONY: help up docker-up dev pb down build logs seed demo stop
+.PHONY: help up docker-up dev pb down build logs seed seed-trips demo stop
 
 COMPOSE := docker compose
 DEMO_PID_FILE := .demo.pid
@@ -16,6 +16,7 @@ help:
 	@echo "  make build       Rebuild the dev-stage image — run after package.json changes"
 	@echo "  make logs        Follow stack logs"
 	@echo "  make seed        Seed the backend's TESS candidates"
+	@echo "  make seed-trips  Seed the local PocketBase with a dev trip plan (one per travel mode)"
 	@echo "  make demo        Run the frontend only (no Docker), pre-set to demo mode"
 	@echo "  make demo stop   Stop the demo dev server started by 'make demo'"
 
@@ -56,6 +57,12 @@ logs:
 
 seed:
 	cd ../backend && go run ./cmd/seed --dir ./pb_data
+
+# Local-only: creates dev@atlas.local (Sky Pass enabled) and one saved trip per
+# travel mode, built by the same planner the app uses. Needs PB_ADMIN_EMAIL /
+# PB_ADMIN_PASSWORD for the local superuser, and the migrations applied.
+seed-trips:
+	PB_URL=$${PB_URL:-http://127.0.0.1:8094} node scripts/seed-dev-trips.mjs --reset
 
 # No Docker/PocketBase required: VITE_DEMO_MODE short-circuits every backend
 # call (see src/lib/demoMode.ts) so this only ever runs against the local
