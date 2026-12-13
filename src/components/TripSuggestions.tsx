@@ -9,6 +9,7 @@ import {
   type TripPlan,
 } from '../lib/tripPlans'
 import { planTripsOnLand, travelModeFor, TRAVEL_MODES, tripOptionSaveInput, type TripPlanOptions } from '../lib/tripTransport'
+import { fetchJourneyTime, type JourneyResult } from '../lib/tripJourney'
 import { trackEvent } from '../lib/analytics'
 import type { CurrentLocation } from '../lib/currentLocation'
 
@@ -32,6 +33,8 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
   const [trips, setTrips] = useState<TripPlan[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [journey, setJourney] = useState<{ siteId: string; result: JourneyResult } | null>(null)
+  const [journeyBusy, setJourneyBusy] = useState(false)
 
   const currentSky = useMemo(() => estimateLightPollution(city.lat, city.lon), [city.lat, city.lon])
   const [plan, setPlan] = useState<TripPlanOptions | null>(null)
@@ -68,6 +71,19 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
         <button type="button" className="quiet-button" onClick={onUpgrade}>Unlock with Sky Pass</button>
       </section>
     )
+  }
+
+  async function checkJourney() {
+    if (!selected) return
+    const siteId = selected.site.id
+    setJourneyBusy(true)
+    const result = await fetchJourneyTime(
+      { lat: city.lat, lon: city.lon },
+      { lat: selected.site.lat, lon: selected.site.lon },
+    )
+    setJourney({ siteId, result })
+    setJourneyBusy(false)
+    trackEvent('Dark-sky journey time checked', { site_id: siteId, available: result.ok })
   }
 
   async function saveTrip() {
@@ -138,6 +154,7 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
             onClick={() => {
               setMode(option.id)
               setSelectedSiteId('')
+              setJourney(null)
               trackEvent('Dark-sky travel mode selected', { travel_mode: option.id })
             }}
           >
@@ -159,6 +176,7 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
               aria-pressed={option.site.id === selected?.site.id}
               onClick={() => {
                 setSelectedSiteId(option.site.id)
+                setJourney(null)
                 trackEvent('Dark-sky trip option selected', {
                   site_id: option.site.id,
                   travel_mode: option.mode,
@@ -217,6 +235,28 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
           >
             Open route in Maps
           </a>
+          <div className="trip-journey">
+            <button type="button" className="text-button" disabled={journeyBusy} onClick={() => void checkJourney()}>
+              {journeyBusy ? 'Checking public transport…' : 'Check public transport time'}
+            </button>
+            {journey?.siteId === selected.site.id && (
+              journey.result.ok ? (
+                <p className="data-note">
+                  Public transport: {formatTripDriveTime(journey.result.minutes)}
+                  {journey.result.transfers > 0 ? `, ${journey.result.transfers} change${journey.result.transfers === 1 ? '' : 's'}` : ', no changes'}
+                  {journey.result.provider === 'google-routes' ? ' · Google Routes' : ''}
+                </p>
+              ) : (
+                <p className="data-note">
+                  {journey.result.reason === 'not_configured'
+                    ? 'Public transport times are not configured on this deployment. The estimate above still applies.'
+                    : journey.result.reason === 'not_deployed'
+                      ? 'Public transport times are not available here. The estimate above still applies.'
+                      : 'Could not fetch a public transport time. The estimate above still applies.'}
+                </p>
+              )
+            )}
+          </div>
           <div className="trip-date-fields">
             <label>First night<input type="date" value={startDate} min={dateAfter(new Date(), 0, city.timeZone)} onChange={(event) => { setStartDate(event.target.value); if (event.target.value > endDate) setEndDate(event.target.value) }} /></label>
             <label>Last night<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label>

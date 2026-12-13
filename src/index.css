@@ -333,6 +333,7 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .trip-sky-compare > div { display: grid; gap: .2rem; padding: .8rem 1rem; border: 1px solid #ffffff20; border-radius: 10px; background: #ffffff06; }
 .trip-sky-compare small { color: var(--muted, #aaa); }
 .trip-sky-compare strong { font-size: 1.05rem; }
+.trip-journey { display: grid; gap: .35rem; }
 .trip-transport-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .4rem; }
 .trip-transport-tabs button { min-height: 40px; padding: .5rem .95rem; border: 1px solid #ffffff24; border-radius: 20px; color: inherit; background: #ffffff08; cursor: pointer; }
 .trip-transport-tabs button[aria-pressed="true"] { border-color: #b8adf6; color: #e2dcff; background: #b8adf610; }

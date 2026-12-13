@@ -9,5 +9,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "files": ["functions/uplink/[[path]].ts"]
+  "files": ["functions/uplink/[[path]].ts", "functions/trips/journey.ts"]
 }
