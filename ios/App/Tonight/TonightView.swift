@@ -25,6 +25,7 @@ struct TonightView: View {
     @State private var showAllTargets = false
     @State private var showAllUpcoming = false
     @State private var showTimeline = false
+    @State private var showMeteorShowers = false
 
     var body: some View {
         ZStack {
@@ -89,6 +90,9 @@ struct TonightView: View {
         .sheet(isPresented: $showSkyPass) {
             SkyPassView(store: skyPass, signedIn: session.userID != nil) { showSkyPass = false }
                 .presentationDetents([.large]).presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showMeteorShowers) {
+            NavigationStack { MeteorShowerGuideView(tonight: model).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { showMeteorShowers = false } } } }
         }
         .fullScreenCover(isPresented: $showSky) {
             if let plan = model.plan { SkyView(plan: plan, settings: settings) { showSky = false } }
@@ -252,6 +256,22 @@ struct TonightView: View {
     }
 
     @ViewBuilder private func comingSection(_ plan: TonightPlan) -> some View {
+        let showerSoon = model.allEvents.contains { event in
+            guard event.kind == "meteor_shower" else { return false }
+            let start = event.startsAt
+            let end = event.endsAt
+            return end >= Date() && start <= Date().addingTimeInterval(14 * 86400)
+        }
+        if showerSoon {
+            Button { showMeteorShowers = true } label: {
+                Label("Meteor showers · local viewing times", systemImage: "sparkles")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .accessibilityIdentifier("feed-meteor-showers")
+            .padding(.bottom, 12)
+        }
         SectionHead(kicker: "Coming up", trailing: model.upcoming.isEmpty ? nil : "next \(model.horizonDays) days").id("coming")
         if model.upcoming.isEmpty {
             Text(model.eventsProblem == nil ? "No other events in the next \(model.horizonDays) days." : "Events will appear here once Atlas can reach the calendar.")

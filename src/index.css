@@ -492,3 +492,28 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 .dictionary-search svg { flex:0 0 18px; }
 .dictionary-search input { min-width:0; min-height:44px; width:100%; border:0; outline:none; background:transparent; font-size:16px; color:#ededed; }
 .dictionary-search input:focus-visible { outline:none; }
+
+/* Year-specific shower guide, using the same quiet document and feed surfaces. */
+.meteor-hub { max-width: 900px; }
+.meteor-list { display:grid; gap:16px; }
+.meteor-card { border:1px solid #ffffff24; border-radius:12px; padding:clamp(16px,3vw,24px); background:#ffffff06; }
+.meteor-card-heading h2 { margin:5px 0; font-size:clamp(22px,4vw,30px); }
+.meteor-card-heading p,.meteor-window p { color:#bbb; line-height:1.55; }
+.meteor-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:20px 0; }
+.meteor-facts div { min-width:0; padding:12px; border-radius:8px; background:#ffffff08; }
+.meteor-facts dt { color:#aaa; font-size:12px; }
+.meteor-facts dd { margin:5px 0 0; overflow-wrap:anywhere; }
+.meteor-facts small { display:block; margin-top:5px; color:#aaa; font-size:12px; line-height:1.4; }
+.meteor-window { padding:14px; border-left:2px solid #d6b679; background:#ffffff08; }
+.meteor-window strong { display:block; }
+.meteor-window p { margin:7px 0 0; }
+.meteor-no-window { border-color:#858585; }
+.meteor-source { color:#999; font-size:12px; line-height:1.5; margin:16px 0 0; }
+.meteor-source a { color:#ddd; }
+.meteor-feed-card { display:grid; gap:7px; width:100%; margin:16px 0 24px; padding:16px; border:1px solid #ffffff28; border-radius:10px; background:#ffffff09; color:inherit; text-align:left; cursor:pointer; }
+.meteor-feed-card strong { font-size:18px; }
+.meteor-feed-card > span:nth-child(3) { color:#bbb; line-height:1.45; }
+.meteor-location-empty { margin:20px 0; padding:18px; border:1px solid #ffffff24; border-radius:10px; }
+@media(max-width:700px) { .meteor-facts { grid-template-columns:1fr; } .meteor-card { padding:15px; } }
+.meteor-open-detail,.meteor-back { display:inline-block; margin-top:14px; color:#eee; font-size:14px; }
+.meteor-cloud-note { color:#aaa; font-size:12px; }

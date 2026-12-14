@@ -289,6 +289,16 @@ struct SkyDictionaryView: View {
                     AtlasPageHeader(title: "Sky dictionary", eyebrow: "Your night sky",
                                     subtitle: "Explore stars, planets and deep-sky objects. Visibility uses local sky geometry; cloud forecasts are shown separately.")
 
+                    NavigationLink {
+                        MeteorShowerGuideView(tonight: tonight)
+                    } label: {
+                        Label("Meteor showers", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(13)
+                            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .accessibilityIdentifier("library-meteor-showers")
+
                     filterControls
 
                     if tonight.place?.isFallback == true {

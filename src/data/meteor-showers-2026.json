@@ -1,0 +1,16 @@
+{
+  "version": "imo-2026-v1",
+  "source": "https://www.imo.net/files/meteor-shower/cal2026.pdf",
+  "showers": [
+    {"id":"quadrantids-2026","name":"Quadrantids","radiant":"Boötes","ra":230,"dec":49,"activityStart":"2025-12-28","activityEnd":"2026-01-12","peakUtcDate":"2026-01-03","nominalPeakUtc":"2026-01-03T21:00:00Z","zhr":80},
+    {"id":"lyrids-2026","name":"Lyrids","radiant":"Lyra","ra":271,"dec":34,"activityStart":"2026-04-14","activityEnd":"2026-04-30","peakUtcDate":"2026-04-22","zhr":18},
+    {"id":"eta-aquariids-2026","name":"Eta Aquariids","radiant":"Aquarius","ra":338,"dec":-1,"activityStart":"2026-04-19","activityEnd":"2026-05-28","peakUtcDate":"2026-05-06","zhr":50},
+    {"id":"perseids-2026","name":"Perseids","radiant":"Perseus","ra":48,"dec":58,"activityStart":"2026-07-17","activityEnd":"2026-08-24","peakUtcDate":"2026-08-13","nominalPeakUtcRange":"2026-08-13 02:00–04:00 UTC","zhr":100},
+    {"id":"orionids-2026","name":"Orionids","radiant":"Orion","ra":95,"dec":16,"activityStart":"2026-10-02","activityEnd":"2026-11-07","peakUtcDate":"2026-10-21","zhr":20},
+    {"id":"southern-taurids-2026","name":"Southern Taurids","radiant":"Taurus","ra":52,"dec":15,"activityStart":"2026-09-20","activityEnd":"2026-11-20","peakUtcDate":"2026-11-05","zhr":7},
+    {"id":"northern-taurids-2026","name":"Northern Taurids","radiant":"Taurus","ra":58,"dec":22,"activityStart":"2026-10-20","activityEnd":"2026-12-10","peakUtcDate":"2026-11-12","zhr":5},
+    {"id":"leonids-2026","name":"Leonids","radiant":"Leo","ra":152,"dec":22,"activityStart":"2026-11-06","activityEnd":"2026-11-30","peakUtcDate":"2026-11-17","zhr":15},
+    {"id":"geminids-2026","name":"Geminids","radiant":"Gemini","ra":112,"dec":33,"activityStart":"2026-12-04","activityEnd":"2026-12-20","peakUtcDate":"2026-12-14","nominalPeakUtc":"2026-12-14T14:00:00Z","zhr":150},
+    {"id":"ursids-2026","name":"Ursids","radiant":"Ursa Minor","ra":217,"dec":76,"activityStart":"2026-12-17","activityEnd":"2026-12-26","peakUtcDate":"2026-12-22","nominalPeakUtc":"2026-12-22T22:00:00Z","zhr":10}
+  ]
+}

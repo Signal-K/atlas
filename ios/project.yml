@@ -17,6 +17,8 @@ targets:
       - App
       - path: Atlas.storekit
         buildPhase: none
+    resources:
+      - path: ../src/data/meteor-showers-2026.json
     info:
       path: App/Info.plist
       properties:
@@ -53,7 +55,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "1.0"
         # Must increase on every TestFlight upload (App Store Connect rejects a repeat). yyyymmdd + two-digit sequence.
-        CURRENT_PROJECT_VERSION: "2026100902"
+        CURRENT_PROJECT_VERSION: "2026121401"
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: App/Atlas.entitlements
         DEVELOPMENT_TEAM: NDP87SHHDT
