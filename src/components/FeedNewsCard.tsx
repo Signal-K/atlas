@@ -1,6 +1,7 @@
 import type { SkyEvent } from '../lib/db'
 import { categoryForKind } from '../lib/eventCategories'
 import { eventFeedImage } from '../lib/feedImages'
+import { formatEventCopy } from '../lib/eventCopy'
 import { FeedCover } from './FeedCover'
 
 // A compact newsletter row: small cover thumbnail, highlighted date, category,
@@ -39,7 +40,7 @@ export function FeedNewsCard({ event, timeZone, saved, pending, relevant = false
         {relevant && <span className="feed-relevant">From your interests</span>}
       </div>
       <h3 className="news-title"><button type="button" className="feed-suggestion-title" onClick={onOpen}>{event.title}</button></h3>
-      <p>{event.description || 'Viewing details will appear here as they become available.'}</p>
+      <p>{formatEventCopy(event.description || 'Viewing details will appear here as they become available.', timeZone)}</p>
       <footer>
         <button type="button" className="text-button" onClick={onOpen}>Details</button>
         <button type="button" className="quiet-button" aria-label={`${saved ? 'Remove' : 'Add'} ${event.title} ${saved ? 'from' : 'to'} calendar`} disabled={pending} onClick={onToggleSave}>{saved ? 'Saved' : 'Add to calendar'}</button>

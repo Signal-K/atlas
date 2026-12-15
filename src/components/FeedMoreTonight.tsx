@@ -6,6 +6,7 @@ import type { CurrentLocation } from '../lib/currentLocation'
 import type { SkyEvent } from '../lib/db'
 import type { Equipment } from '../lib/feedEquipment'
 import { eventFeedImage } from '../lib/feedImages'
+import { formatEventCopy } from '../lib/eventCopy'
 import { FeedCover } from './FeedCover'
 
 interface Props {
@@ -85,7 +86,7 @@ export function FeedMoreTonight(props: Props) {
             {relevant && <span className="feed-relevant">From your interests</span>}
           </div>
           <h3 className="news-title"><button type="button" className="feed-suggestion-title" onClick={() => onOpen(event)}>{event.title}</button></h3>
-          <p>{event.description}</p>
+          <p>{formatEventCopy(event.description, city.timeZone ?? 'UTC')}</p>
           <footer>
             <button type="button" className="text-button" onClick={() => onOpen(event)}>Details</button>
             <button type="button" className="quiet-button" aria-label={`${saved.has(event.id) ? 'Remove' : 'Add'} ${event.title} ${saved.has(event.id) ? 'from' : 'to'} calendar`} disabled={pending !== null} onClick={() => onToggleSave(event)}>{saved.has(event.id) ? 'Saved' : 'Add to calendar'}</button>

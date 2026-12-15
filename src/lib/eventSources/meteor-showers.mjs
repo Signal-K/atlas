@@ -104,7 +104,7 @@ export function orionidsActivity(year) {
 
 function eventForYear(shower, year) {
   const { peak, startsAt, endsAt } = activityBounds(shower, year)
-  const peakDescription = `Peak near ${peak.toISOString().slice(0, 16).replace('T', ' ')} UTC.`
+  const peakDescription = `Peak near ${peak.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC.`
   return {
     kind: 'meteor_shower',
     target: shower.target,

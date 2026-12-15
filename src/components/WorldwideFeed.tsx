@@ -4,6 +4,7 @@ import type { CurrentLocation } from '../lib/currentLocation'
 import type { SkyEvent } from '../lib/db'
 import { categoryForKind } from '../lib/eventCategories'
 import { eventFeedImage } from '../lib/feedImages'
+import { formatEventCopy } from '../lib/eventCopy'
 import { groupFeedEvents } from '../lib/feedNewsletter'
 import { moonIlluminationPctAt, moonPhaseNameAt } from '../lib/moonPhase'
 import { isFlagshipKind } from '../lib/worldwideFlagships.mjs'
@@ -70,7 +71,7 @@ function WorldwideEventCard({ event, saved, pending, onOpen, onToggleSave }: {
         <time dateTime={event.startsAt}>{formatUtcWhen(event)}</time>
       </div>
       <h3 className="news-title"><button type="button" className="feed-suggestion-title" onClick={onOpen}>{event.title}</button></h3>
-      <p>{event.description || 'Viewing details will appear here as they become available.'}</p>
+      <p>{formatEventCopy(event.description || 'Viewing details will appear here as they become available.', 'UTC')}</p>
       <footer>
         <button type="button" className="text-button" onClick={onOpen}>Details</button>
         <button type="button" className="quiet-button" aria-label={`${saved ? 'Remove' : 'Add'} ${event.title} ${saved ? 'from' : 'to'} calendar`} disabled={pending} onClick={onToggleSave}>{saved ? 'Saved' : 'Add to calendar'}</button>

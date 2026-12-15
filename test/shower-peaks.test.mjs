@@ -36,7 +36,8 @@ test('generator and client share the same computed peak and broad viewing window
     assert.equal(new Date(event.starts_at).getTime(), peak.getTime() - 42 * 3_600_000)
     assert.equal(new Date(event.ends_at).getTime(), peak.getTime() + 42 * 3_600_000)
     assert.equal(meteorPeakInstant(event.starts_at, target).getTime(), peak.getTime())
-    assert.match(event.content, /Peak near 2026-/)
+    assert.match(event.content, /Peak near .+ UTC\./)
+    assert.doesNotMatch(event.content, /Peak near \d{4}-\d{2}-\d{2}/)
   }
 })
 
