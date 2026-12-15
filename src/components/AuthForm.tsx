@@ -126,7 +126,10 @@ export function AuthForm(props: AuthFormProps) {
     return (
       <div className="settings-row settings-row--account">
         {props.intro}
-        <p className="account-form-error">Sign-in is not configured on this deployment.</p>
+        <div className="account-form-error" role="alert">
+          <strong>Sign-in is not configured on this deployment.</strong>
+          <span> Set VITE_CLERK_PUBLISHABLE_KEY, then restart the app.</span>
+        </div>
       </div>
     )
   }
@@ -146,6 +149,7 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>(defaultMode)
   const [error, setError] = useState<string | null>(null)
   const [exchanging, setExchanging] = useState(false)
+  const [slow, setSlow] = useState(false)
   const { isLoaded, isSignedIn, getToken } = useClerkAuth()
   // Clerk reports isSignedIn as soon as its own widget completes; this
   // guards the exchange call to run exactly once per session rather than
@@ -168,6 +172,25 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
     setError(null)
     onModeChange?.(nextMode)
   }
+
+  function handleTabKeyDown(event: { key: string; preventDefault: () => void }) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    event.preventDefault()
+    const nextMode: 'sign-in' | 'sign-up' = mode === 'sign-in' ? 'sign-up' : 'sign-in'
+    switchMode(nextMode)
+    requestAnimationFrame(() => document.getElementById(`account-tab-${nextMode}`)?.focus())
+  }
+
+  useEffect(() => {
+    if (isLoaded) {
+      setSlow(false)
+      return
+    }
+    // Clerk loads its script and environment from the network. Surface slow
+    // connections instead of showing an unexplained blank skeleton forever.
+    const timer = window.setTimeout(() => setSlow(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [isLoaded])
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn || exchangeStartedRef.current) return
@@ -209,7 +232,7 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
       const userId = pb.authStore.record?.id as string | undefined
       const result = userId
         ? await mergeLocalDataIntoAccount(userId)
-        : { favourites: 0, watchlist: 0, observations: 0, cameraPresets: 0, targetTaps: 0, equipmentChoice: 0, tourUnlock: 0, total: 0 }
+        : { favourites: 0, watchlist: 0, observations: 0, cameraPresets: 0, targetTaps: 0, equipmentChoice: 0, tourUnlock: 0, savedTargets: 0, total: 0 }
       trackEvent('Sign up completed', { source, mergedCount: result.total, demoAccess })
       trackEvent('Merge result', {
         source,
@@ -220,6 +243,7 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
         targetTaps: result.targetTaps,
         equipmentChoice: result.equipmentChoice,
         tourUnlock: result.tourUnlock,
+        savedTargets: result.savedTargets,
         total: result.total,
         demoAccess,
       })
@@ -239,20 +263,26 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
     <div className="settings-row settings-row--account" onFocusCapture={trackFormStarted}>
       {intro}
       <div className="account-form-shell">
-        <div className="account-mode-tabs" role="tablist" aria-label="Sign in or create an account">
+        <div className="account-mode-tabs" role="tablist" aria-label="Sign in or create an account" onKeyDown={handleTabKeyDown}>
           <button
+            id="account-tab-sign-in"
             type="button"
             role="tab"
             aria-selected={mode === 'sign-in'}
+            aria-controls="account-panel-sign-in"
+            tabIndex={mode === 'sign-in' ? 0 : -1}
             className={mode === 'sign-in' ? 'is-active' : ''}
             onClick={() => switchMode('sign-in')}
           >
             Sign in
           </button>
           <button
+            id="account-tab-sign-up"
             type="button"
             role="tab"
             aria-selected={mode === 'sign-up'}
+            aria-controls="account-panel-sign-up"
+            tabIndex={mode === 'sign-up' ? 0 : -1}
             className={mode === 'sign-up' ? 'is-active' : ''}
             onClick={() => switchMode('sign-up')}
           >
@@ -262,14 +292,20 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
 
         <div className="account-form">
           {!isLoaded ? (
-            <div className="account-form-skeleton" aria-live="polite" aria-label="Loading sign-in form">
-              <div />
-              <div />
-              <div />
+            <div className="account-form-loading">
+              <div className="account-form-skeleton" aria-hidden="true">
+                <div />
+                <div />
+                <div />
+              </div>
+              <p className="account-form-loading-text" role="status" aria-live="polite">
+                {slow ? 'Sign-in is taking longer than usual. Check your connection.' : 'Loading secure sign-in…'}
+              </p>
+              {slow && <button type="button" className="account-form-retry" onClick={() => window.location.reload()}>Reload sign-in</button>}
             </div>
           ) : (
             <div className="account-form-panels" data-mode={mode}>
-              <div className="account-form-panel" hidden={mode !== 'sign-in'}>
+              <div className="account-form-panel" id="account-panel-sign-in" role="tabpanel" aria-labelledby="account-tab-sign-in" hidden={mode !== 'sign-in'}>
                 <ClerkSignInPanel active={mode === 'sign-in'} setFormError={setError} exchanging={exchanging} />
               </div>
               {/* Without an explicit redirect target, Clerk navigates the browser
@@ -278,7 +314,7 @@ function AuthFormContent({ defaultMode = 'sign-in', source, intro, onSignedUp, o
                   before the isSignedIn effect below gets to run the exchange.
                   Redirecting back to wherever this form already is keeps that
                   handoff entirely in our own effect instead. */}
-              <div className="account-form-panel" hidden={mode !== 'sign-up'}>
+              <div className="account-form-panel" id="account-panel-sign-up" role="tabpanel" aria-labelledby="account-tab-sign-up" hidden={mode !== 'sign-up'}>
                 <SignUp routing="hash" appearance={clerkAppearance} fallbackRedirectUrl={window.location.pathname} />
               </div>
             </div>
@@ -449,7 +485,7 @@ function ClerkSignInPanel({
         <div className="account-form-field-label-row">
           <label htmlFor="clerk-sign-in-password">Password</label>
           <a href="#reset" onClick={handleForgotPassword}>
-            Forgot?
+            Forgot password?
           </a>
         </div>
         <div className="account-form-password-wrap">
@@ -469,6 +505,8 @@ function ClerkSignInPanel({
           <button
             type="button"
             className="account-form-password-toggle"
+            aria-controls="clerk-sign-in-password"
+            aria-pressed={passwordVisible}
             onClick={() => setPasswordVisible((visible) => !visible)}
           >
             {passwordVisible ? 'Hide' : 'Show'}

@@ -14,8 +14,11 @@ export function getSystemTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+const THEME_COLORS: Record<Theme, string> = { light: '#f6f4ef', dark: '#0a0a11' }
+
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme])
   window.dispatchEvent(new CustomEvent<Theme>(THEME_CHANGED_EVENT, { detail: theme }))
 }
 

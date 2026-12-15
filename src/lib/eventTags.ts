@@ -1,6 +1,7 @@
 import { db, type SkyEvent } from './db'
 import { pb } from './pocketbase'
 import { enqueueSync, clearQueuedSyncItems, flushSyncQueue } from './syncQueue'
+import { isGeneratedWorldwideEventId } from './worldwideFlagships.mjs'
 
 const LOCAL_USER_ID = 'local'
 
@@ -32,7 +33,10 @@ export async function tagEvent(eventId: string): Promise<void> {
   if (existing && !existing.deleted) return
   const entry = { id: existing?.id ?? crypto.randomUUID(), userId: user, eventId, taggedAt: new Date().toISOString(), remoteId: existing?.remoteId, deleted: false }
   await db.taggedEvents.put(entry)
-  if (pb.authStore.isValid) {
+  // Worldwide events computed on this device have no server row to point at,
+  // so their calendar bookmark stays local instead of queueing a remote
+  // relation that would fail on every retry.
+  if (pb.authStore.isValid && !isGeneratedWorldwideEventId(eventId)) {
     await clearQueuedSyncItems('atlas_tagged_events', entry.id)
     await enqueueSync('atlas_tagged_events', 'create', entry.id, { user, event_id: eventId })
     await flushSyncQueue()
@@ -48,7 +52,7 @@ export async function untagEvent(eventId: string): Promise<void> {
     .and((entry) => entry.eventId === eventId)
     .first()
   if (!existing) return
-  if (pb.authStore.isValid) {
+  if (pb.authStore.isValid && !isGeneratedWorldwideEventId(eventId)) {
     await db.taggedEvents.update(existing.id, { deleted: true })
     await clearQueuedSyncItems('atlas_tagged_events', existing.id)
     await enqueueSync('atlas_tagged_events', 'delete', existing.id, { user, event_id: eventId })

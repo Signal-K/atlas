@@ -208,23 +208,24 @@ function directionPhrase(altitudeDeg: number, compass: string): string {
 
 function howTo(cls: DeepSkyClass, gear: DeepSkyGear, name: string): string {
   const scope = gear === 'large' || gear === 'small'
+  const aided = gear === 'binoculars'
   switch (cls) {
     case 'nebula':
-      return scope
-        ? `Start at low power with the widest eyepiece. A nebula (UHC or OIII) filter makes ${name} stand out; let your eyes adapt for 15 minutes first.`
-        : `Look for a faint, soft glow rather than a point. Keep the binoculars braced and wait for your eyes to adapt.`
+      if (scope) return `Start at low power with the widest eyepiece. A nebula (UHC or OIII) filter makes ${name} stand out; let your eyes adapt for 15 minutes first.`
+      if (aided) return `Look for a faint, soft glow rather than a point. Keep the binoculars braced and wait for your eyes to adapt.`
+      return `Look for a faint, soft glow rather than a point star. Without optics it is hard to see: use averted vision and let your eyes adapt for 20 minutes.`
     case 'dying-star':
-      return scope
-        ? `Find the spot at low power, then raise the magnification: the shell is small and takes it well. An OIII filter helps if you have one.`
-        : `It looks like a slightly fuzzy star in binoculars; compare it with its neighbours to spot it.`
+      if (scope) return `Find the spot at low power, then raise the magnification: the shell is small and takes it well. An OIII filter helps if you have one.`
+      if (aided) return `It looks like a slightly fuzzy star in binoculars; compare it with its neighbours to spot it.`
+      return `At best it looks like a slightly fuzzy star. Compare its position with nearby stars to pick it out; binoculars show it more easily.`
     case 'cluster':
-      return scope
-        ? `Use medium power. Globulars start to break into individual stars at 100x or more; open clusters look best at low power.`
-        : `Binoculars show it as a sprinkle of stars or a hazy ball. Brace them and look slightly to one side.`
+      if (scope) return `Use medium power. Globulars start to break into individual stars at 100x or more; open clusters look best at low power.`
+      if (aided) return `Binoculars show it as a sprinkle of stars or a hazy ball. Brace them and look slightly to one side.`
+      return `Look for a small hazy patch or a sprinkle of faint stars. Use averted vision, and try binoculars if you have them.`
     case 'galaxy':
-      return scope
-        ? `Look from the darkest spot you have and use averted vision (look slightly to the side). Expect a pale oval glow, not a photo.`
-        : `A faint, elongated smudge. Averted vision (looking slightly to the side) makes it stronger.`
+      if (scope) return `Look from the darkest spot you have and use averted vision (look slightly to the side). Expect a pale oval glow, not a photo.`
+      if (aided) return `A faint, elongated smudge. Averted vision (looking slightly to the side) makes it stronger.`
+      return `At best it is a faint, elongated smudge. Use averted vision (looking slightly to the side) and steady yourself against something; binoculars help.`
   }
 }
 

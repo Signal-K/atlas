@@ -1,7 +1,7 @@
 import PocketBase from 'pocketbase'
 import { isDemoMode } from './demoMode'
 
-export const pocketBaseUrl = import.meta.env.VITE_PB_URL ?? 'http://127.0.0.1:8090'
+export const pocketBaseUrl = import.meta.env.VITE_PB_URL ?? 'http://127.0.0.1:8094'
 
 export const pb = new PocketBase(pocketBaseUrl)
 

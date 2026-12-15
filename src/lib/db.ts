@@ -51,6 +51,10 @@ export interface ObservationLogEntry {
   communityNightHost?: string
   conditionSummary?: string
   attemptRating?: AttemptRating
+  // Rich Journal fields. Local-only: the remote atlas_observations schema has
+  // no columns for them, so sync never sends these and a pull keeps them.
+  result?: 'saw' | 'partial' | 'missed' | 'clouded' | 'photographed'
+  tags?: string[]
   photo?: Blob
   // STS-175 (public share card): the PocketBase record id, captured once
   // this entry has been pushed remotely -- distinct from `id` above, which

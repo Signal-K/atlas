@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom'
 import './index.css'
 import './styles/house.css'
+import './styles/native.css'
 import App from './App.tsx'
+import { applyTheme, getStoredTheme, getSystemTheme } from './lib/theme.ts'
 import { RootErrorBoundary } from './components/RootErrorBoundary.tsx'
 // Share pages are their own entry points -- someone opening the app never
 // needs them, and someone opening a share link never needs the app shell.
@@ -15,6 +17,10 @@ import { initAnalytics } from './lib/analytics.ts'
 import { startSyncQueue } from './lib/syncQueue.ts'
 import { startViewportInsetTracking } from './lib/viewportInset.ts'
 import { startDirtyFormBridge } from './lib/dirtyForms.ts'
+
+applyTheme(getStoredTheme() ?? getSystemTheme())
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+systemTheme.addEventListener('change', () => { if (!getStoredTheme()) applyTheme(getSystemTheme()) })
 
 initAnalytics()
 startSyncQueue()

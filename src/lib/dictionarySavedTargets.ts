@@ -78,6 +78,31 @@ export function readSyncedTargetIDs(scope: string): string[] {
     .flatMap(op => { const id = targetID(op); return id ? [id] : [] })
 }
 
+// Signing up switches the workspace from the guest scope to the new account.
+// Guest saves live in the plain list above, while signed-in saves live in the
+// operation log, so copy the guest list into the new account's pending ops
+// instead of leaving those targets behind under 'local'.
+export function mergeGuestSavedTargets(scope: string): string[] {
+  const guest = readSavedTargets('local').filter(id => catalogIDPattern.test(id))
+  if (!guest.length) return readSyncedTargetIDs(scope)
+  const state = readSync(scope)
+  for (const id of guest) {
+    if (state.latest[id]?.value === true) continue
+    const prior = state.latest[id]
+    const priorTime = prior ? Date.parse(prior.client_updated_at) : 0
+    const op = {
+      key: TARGET_OP_PREFIX + id + ':' + crypto.randomUUID().toLowerCase(),
+      value: true,
+      client_updated_at: new Date(Math.max(Date.now(), priorTime + 1)).toISOString(),
+    }
+    state.pending[id] = op
+    merge(state, [op])
+  }
+  localStorage.setItem(syncKey(scope), JSON.stringify(state))
+  try { localStorage.removeItem(key('local')) } catch { /* storage may be unavailable */ }
+  return readSyncedTargetIDs(scope)
+}
+
 export function changeSyncedTarget(scope: string, id: string): string[] {
   if (!catalogIDPattern.test(id)) return readSyncedTargetIDs(scope)
   const state = readSync(scope)

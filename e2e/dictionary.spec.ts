@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('Dictionary saves a real object to both feeds and remembers removal', async ({ page }) => {
   await page.route('**/*', route => ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
+  await page.addInitScript(() => localStorage.setItem('atlas-manual-location', JSON.stringify({ name: 'London', lat: 51.5074, lon: -0.1278, timeZone: 'Europe/London' })))
   await page.goto('/app/hub')
   const menu = page.getByRole('button', { name: 'Menu', exact: true })
   if (await menu.isVisible()) await menu.click()

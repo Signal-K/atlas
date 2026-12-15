@@ -31,6 +31,32 @@ const titleCase = (text: string) => text.replace(/(^|\s)\S/g, letter => letter.t
 const DYNAMIC_BODIES = [Astronomy.Body.Moon, Astronomy.Body.Mercury, Astronomy.Body.Venus, Astronomy.Body.Mars, Astronomy.Body.Jupiter, Astronomy.Body.Saturn]
 
 const targetName = (body: Astronomy.Body) => body === Astronomy.Body.Moon ? 'The Moon' : body
+// Put recognisable objects first: the Moon and bright planets, then the
+// hand-curated highlights in catalogue order, then Messier objects by number,
+// bright stars by magnitude, and finally everything else alphabetically.
+// Alphabetical order used to open on catalogue codes such as "1 And" and
+// "1 Cas", which made the dictionary look broken to a first-time visitor.
+const bodyOrder = new Map(['The Moon', 'Jupiter', 'Saturn', 'Venus', 'Mars', 'Mercury'].map((name, index) => [name, index]))
+const curatedOrder = new Map([...curated.keys()].map((id, index) => [id, index]))
+function curatedKeyFor(target: DictionaryTarget): string | undefined {
+  if (curated.has(target.id)) return target.id
+  if (target.id === 'star-1alp-umi') return 'polaris'
+  if (target.id.startsWith('star-')) {
+    const key = target.id.slice(5)
+    if (curated.has(key)) return key
+  }
+  return undefined
+}
+function dictionaryRank(target: DictionaryTarget): number {
+  if (target.kind === 'Planet' || target.kind === 'Natural satellite') return (bodyOrder.get(target.name) ?? 99)
+  const curatedKey = curatedKeyFor(target)
+  if (curatedKey) return 100 + (curatedOrder.get(curatedKey) ?? 99)
+  const messier = /^m(\d+)$/.exec(target.id)
+  if (messier) return 1000 + Number(messier[1])
+  if (target.kind === 'Star') return 2000 + (target.magnitude ?? 99)
+  return 3000
+}
+
 export const DICTIONARY_TARGETS: DictionaryTarget[] = [
   ...DYNAMIC_BODIES.map((body): DictionaryTarget => ({
     id: `body-${body.toLowerCase()}`,
@@ -79,7 +105,7 @@ export const DICTIONARY_TARGETS: DictionaryTarget[] = [
       description: curated.get(object.id) ?? `A ${object.type} in ${constellation}. Extended objects can look fainter than their total magnitude suggests.`,
     }
   }),
-].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+].sort((a, b) => dictionaryRank(a) - dictionaryRank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
 
 export const DICTIONARY_BY_ID = new Map(DICTIONARY_TARGETS.map(target => [target.id, target]))
 export const DICTIONARY_KINDS = [...new Set(DICTIONARY_TARGETS.map(target => target.kind))].sort()

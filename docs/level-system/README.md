@@ -1,5 +1,17 @@
 # Atlas Level / Training System (Coasthack, Oct 2026)
 
+> **Status, 15 December 2026.** This document keeps the October 2026 design and
+> investigation as written. Some paths named below belong to the retired
+> multi-page shell and no longer exist (`src/AppShell.tsx`, `src/pages/*`,
+> `src/views/*`, `src/components/mobile/CaptureSheet.tsx`). The live shell is
+> `src/App.tsx` with components in `src/components/`. The level projector
+> (`src/lib/progress.ts`), XP ledger (`src/lib/xpLedger.ts`) and training path
+> (`src/lib/trainingPath.ts`) now exist. `src/components/SkillsTree.tsx` shows
+> the level card, next-level points, skill meters, milestones, a personalised
+> three-step path (onboarding experience, saved favourite event types, purpose
+> chips, journal evidence, trip plan, first-tour badge) and the sky navigation
+> guide. Progress stays local-first and derives from journal evidence.
+
 ![Liam's handwritten level-system notes, 1 October 2026](notes-2026-10-01.jpg)
 
 ## Liam's notes (1 Oct 2026)

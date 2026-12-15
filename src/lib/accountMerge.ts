@@ -5,6 +5,7 @@ import { getEquipmentChoice, listLocalTargetTaps } from './firstPlanJourney'
 import { pb } from './pocketbase'
 import { pushObservation } from './sync'
 import { syncGuestFirstTourToAccount } from './tourProgress'
+import { mergeGuestSavedTargets } from './dictionarySavedTargets'
 
 const LOCAL_USER_ID = 'local'
 
@@ -16,6 +17,7 @@ export interface MergeResult {
   targetTaps: number
   equipmentChoice: number
   tourUnlock: number
+  savedTargets: number
   total: number
 }
 
@@ -119,6 +121,7 @@ export async function mergeLocalDataIntoAccount(newUserId: string): Promise<Merg
     } else await db.taggedEvents.delete(tag.id)
   }
   await mergeGuestWorkspaceState(newUserId)
+  const savedTargets = mergeGuestSavedTargets(newUserId).length
   void flushSyncQueue()
   const equipmentChoice = getEquipmentChoice() ? 1 : 0
   const tourUnlock = await syncGuestFirstTourToAccount().then((merged) => merged ? 1 : 0).catch(() => 0)
@@ -131,6 +134,7 @@ export async function mergeLocalDataIntoAccount(newUserId: string): Promise<Merg
     targetTaps,
     equipmentChoice,
     tourUnlock,
-    total: mergedFavourites.length + mergedWatchlist.length + mergedObservations.length + mergedPresets.length + targetTaps + equipmentChoice + tourUnlock,
+    savedTargets,
+    total: mergedFavourites.length + mergedWatchlist.length + mergedObservations.length + mergedPresets.length + targetTaps + equipmentChoice + tourUnlock + savedTargets,
   }
 }

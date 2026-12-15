@@ -4,6 +4,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    // Allow a local preview URL to reach the local PocketBase instance through
+    // the same origin. Set VITE_PB_URL=/pb for remote browser previews.
+    proxy: {
+      '/pb': {
+        target: process.env.ATLAS_PB_PROXY_TARGET || 'http://127.0.0.1:8094',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/pb/, ''),
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -20,11 +31,11 @@ export default defineConfig({
         name: 'Atlas',
         short_name: 'Atlas',
         description: 'Astronomical events, calendar, and sky-watching companion',
-        // Matches --bg in the dark theme; see the theme-color note in
-        // index.html. background_color is the splash-screen fill, so it
-        // wants to be the same near-black the app opens onto.
-        theme_color: '#0a0a11',
-        background_color: '#0a0a11',
+        // Matches the native paper light theme (#f6f4ef). The live
+        // theme-color meta in index.html/theme.ts switches to #0a0a11
+        // for dark mode; the installed splash stays paper.
+        theme_color: '#f6f4ef',
+        background_color: '#f6f4ef',
         display: 'standalone',
         icons: [
           { src: 'favicon.png', sizes: '64x64', type: 'image/png' },

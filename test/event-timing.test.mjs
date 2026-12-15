@@ -85,6 +85,21 @@ test('a stale Perseids row is normalized to the computed peak year before sugges
   assert.equal(parts.minute, 0)
 })
 
+test('a January shower whose activity opens in December uses the next year’s peak', () => {
+  const peak = meteorPeakInstant('2026-12-28T00:00:00Z', 'quadrantids')
+  assert.equal(peak.getUTCFullYear(), 2027)
+  assert.equal(peak.getUTCMonth(), 0)
+  const best = meteorBestViewingInstant('2026-12-28T00:00:00Z', 'Europe/London', { lat: 51.5, lon: -0.12 }, 'quadrantids')
+  const parts = zonedParts(best, 'Europe/London')
+  assert.equal(parts.month, 1)
+  assert.equal(parts.day, 4)
+  const noCoords = meteorBestViewingInstant('2026-12-28T00:00:00Z', 'Europe/London', undefined, 'quadrantids')
+  const fallback = zonedParts(noCoords, 'Europe/London')
+  assert.equal(fallback.month, 1)
+  assert.equal(fallback.day, 4)
+  assert.equal(fallback.hour, 2)
+})
+
 test('a late-evening full Moon keeps the same calendar day on the list and the detail page', () => {
   // 23:12 in America/Chicago on 25 Oct is 04:12 UTC on 26 Oct. A browser in a
   // zone ahead of Chicago used to print the next day on the detail page only.

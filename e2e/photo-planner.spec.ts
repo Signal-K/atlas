@@ -14,22 +14,24 @@ async function prepare(page: import('@playwright/test').Page, clouds: number) {
 
 test('Tallinn photo planner ranks targets and changes instructions with gear', async ({ page }) => {
   await prepare(page, 15)
-  await page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Small scope' }).click()
+  const gear = page.getByRole('group', { name: 'Your gear' })
   await page.getByText('Photo ideas', { exact: true }).click()
   const planner = page.getByRole('region', { name: 'Tonight’s photo planner' })
   await expect(planner).toContainText('Tallinn')
   await expect(planner.locator('.planner-verdict')).toContainText('Go')
+  await expect(planner.locator('.briefing-heading small')).not.toContainText('Phone + scope')
   const targets = planner.locator('details')
   expect(await targets.count()).toBeGreaterThan(0)
   await targets.first().locator('summary').click()
   await expect(targets.first()).toContainText('How to shoot it')
   await expect(targets.first()).toContainText(/phone|tripod/i)
-  await page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Large scope' }).click()
+  await gear.getByRole('button', { name: 'Telescope', exact: true }).click()
+  await expect(planner.locator('.briefing-heading small')).toContainText('Phone + scope')
   const first = planner.locator('details').first()
   if (!(await first.evaluate(el => (el as HTMLDetailsElement).open))) await first.locator('summary').click()
-  await expect(first).toContainText(/app|phone/i)
+  await expect(first).toContainText(/scope|adapter|phone/i)
   await page.reload()
-  await expect(page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Large scope' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Telescope', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('clouded-out forecast is a no-go, without hiding targets', async ({ page }) => {

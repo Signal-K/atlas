@@ -21,7 +21,17 @@ export function meteorPeakInstant(startsAtIso, target) {
   if (!SHOWER_PEAKS[target]) return new Date(startsAt.getTime() + METEOR_PEAK_OFFSET_MS)
   // Resolve from the year instead of trusting stored starts_at: existing
   // PocketBase rows retain the old fixed-date window until the next ingest.
-  return meteorPeakForYear(target, startsAt.getUTCFullYear())
+  // Published windows can open in the year before the peak (Quadrantids 2027
+  // starts 28 December 2026 for a 4 January 2027 peak), so pick the computed
+  // peak nearest the window start across the neighbouring years.
+  const year = startsAt.getUTCFullYear()
+  let best = null
+  for (const candidateYear of [year - 1, year, year + 1]) {
+    const peak = meteorPeakForYear(target, candidateYear)
+    const distance = Math.abs(peak.getTime() - startsAt.getTime())
+    if (!best || distance < best.distance) best = { peak, distance }
+  }
+  return best.peak
 }
 
 function partsAt(date, timeZone) {

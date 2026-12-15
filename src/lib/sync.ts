@@ -6,6 +6,7 @@ import { parsePbDate } from './pocketbaseDate'
 import { categoryForKind } from './eventCategories'
 import { isGeneratedPastEventId } from './pastEvents.mjs'
 import { fetchPrivateObservationPhoto, isAtlasMediaEnabled, isAtlasMediaUploadBlockedError, uploadObservationPhoto } from './atlasMedia'
+import { isMissingRelationError } from './pocketbaseRelationError'
 // Circular by design: checkInReview.ts imports pushObservation from here.
 // Both references live inside function bodies, never at module-init scope, so
 // the cycle resolves under ESM. See the note at the top of checkInReview.ts.
@@ -483,7 +484,7 @@ export async function pushObservation(entry: ObservationLogEntry): Promise<strin
     // older PocketBase file path stays as a graceful fallback until a media
     // Worker URL is configured in the deployed client.
     const useR2 = Boolean(entry.photo && isAtlasMediaEnabled())
-    const record = await pb.collection('atlas_observations').create({
+    const payload: Record<string, unknown> = {
       ...(stableId ? { id: stableId } : {}),
       user: pb.authStore.record?.id,
       observed_at: entry.observedAt,
@@ -494,7 +495,7 @@ export async function pushObservation(entry: ObservationLogEntry): Promise<strin
       // provided ids" and the night never leaves the device. The title still
       // travels as `target_name`, and a submission that needs review carries
       // the event itself as `event_snapshot`.
-      event: isGeneratedPastEventId(entry.eventId) ? undefined : entry.eventId,
+      ...(!isGeneratedPastEventId(entry.eventId) && entry.eventId ? { event: entry.eventId } : {}),
       note: entry.note,
       target_name: entry.targetName,
       device_used: entry.deviceUsed,
@@ -520,7 +521,21 @@ export async function pushObservation(entry: ObservationLogEntry): Promise<strin
       anchor_label: entry.anchorLabel,
       photo_day_ambiguous: entry.photoDayAmbiguous,
       ...(!useR2 && entry.photo ? { photo: entry.photo } : {}),
-    })
+    }
+    let record
+    try {
+      record = await pb.collection('atlas_observations').create(payload)
+    } catch (error) {
+      if (payload.event && isMissingRelationError(error)) {
+        // Keep the entry and its local linked event; sync the observation
+        // without the relation instead of losing the whole night.
+        delete payload.event
+        record = await pb.collection('atlas_observations').create(payload)
+        trackEvent('sync_failed', { stage: 'push_observation_missing_linked_event', error: String(error) })
+      } else {
+        throw error
+      }
+    }
     await db.observations.update(entry.id, { remoteId: record.id })
     if (useR2 && entry.photo) {
       try {
@@ -558,5 +573,74 @@ export async function pushObservation(entry: ObservationLogEntry): Promise<strin
     if (isAtlasMediaUploadBlockedError(error)) throw error
     trackEvent('sync_failed', { stage: 'push_observation', error: String(error) })
     return null
+  }
+}
+
+// Edit path for an observation that already has a remoteId. Sends only fields
+// that exist on the PocketBase collection: Journal-only fields (result, tags)
+// stay on this device so an unknown-field update cannot reject the whole row.
+// Returns false when the caller should queue a retry.
+export async function updateObservationRemote(entry: ObservationLogEntry, options: { photoChanged?: boolean } = {}): Promise<boolean> {
+  if (!pb.authStore.isValid || !navigator.onLine || !entry.remoteId) return false
+  if (entry.userId !== pb.authStore.record?.id) return false
+
+  try {
+    const payload: Record<string, unknown> = {
+      observed_at: entry.observedAt,
+      event: entry.eventId && !isGeneratedPastEventId(entry.eventId) ? entry.eventId : null,
+      note: entry.note ?? '',
+      target_name: entry.targetName ?? '',
+      device_used: entry.deviceUsed ?? '',
+      camera_recipe_used: entry.cameraRecipeUsed ?? '',
+      location_label: entry.locationLabel ?? '',
+      condition_summary: entry.conditionSummary ?? '',
+      attempt_rating: entry.attemptRating ?? null,
+    }
+    const localUpdates: Partial<ObservationLogEntry> = {}
+
+    if (options.photoChanged) {
+      if (entry.photo) {
+        if (isAtlasMediaEnabled()) {
+          const uploaded = await uploadObservationPhoto(entry.remoteId, entry.photo)
+          payload.photo_r2_key = uploaded.key
+          payload.photo_r2_size = uploaded.size
+          payload.photo = null
+          localUpdates.photoR2Key = uploaded.key
+          localUpdates.photoR2Size = uploaded.size
+        } else {
+          payload.photo = entry.photo
+          payload.photo_r2_key = ''
+        }
+      } else {
+        // The local photo was removed: clear both storage locations on the row.
+        payload.photo = null
+        payload.photo_r2_key = ''
+      }
+    } else if (entry.photo && isAtlasMediaEnabled() && !entry.photoR2Key) {
+      // A replacement photo whose earlier upload failed still needs its key.
+      const uploaded = await uploadObservationPhoto(entry.remoteId, entry.photo)
+      payload.photo_r2_key = uploaded.key
+      payload.photo_r2_size = uploaded.size
+      payload.photo = null
+      localUpdates.photoR2Key = uploaded.key
+      localUpdates.photoR2Size = uploaded.size
+    }
+
+    try {
+      await pb.collection('atlas_observations').update(entry.remoteId, payload)
+    } catch (error) {
+      if (typeof payload.event === 'string' && isMissingRelationError(error)) {
+        payload.event = null
+        await pb.collection('atlas_observations').update(entry.remoteId, payload)
+        trackEvent('sync_failed', { stage: 'update_observation_missing_linked_event', error: String(error) })
+      } else {
+        throw error
+      }
+    }
+    if (Object.keys(localUpdates).length > 0) await db.observations.update(entry.id, localUpdates)
+    return true
+  } catch (error) {
+    trackEvent('sync_failed', { stage: 'update_observation', error: String(error) })
+    return false
   }
 }

@@ -7,6 +7,7 @@
 // through db.ts/sync.ts: an anonymous visitor loading someone else's shared
 // card has no local Dexie mirror of that stranger's data to read from.
 import { pb } from './pocketbase'
+import { isMissingRelationError } from './pocketbaseRelationError'
 import { db, type AttemptRating, type ObservationLogEntry } from './db'
 import { parsePbDate } from './pocketbaseDate'
 import { isAtlasMediaEnabled, publicObservationPhotoUrl, uploadObservationPhoto } from './atlasMedia'
@@ -64,10 +65,10 @@ export async function shareObservation(entry: ObservationLogEntry): Promise<stri
   }
 
   const useR2 = Boolean(entry.photo && isAtlasMediaEnabled())
-  const record = await pb.collection('atlas_observations').create({
+  const payload: Record<string, unknown> = {
     user: pb.authStore.record?.id,
     observed_at: entry.observedAt,
-    event: entry.eventId,
+    ...(entry.eventId ? { event: entry.eventId } : {}),
     note: entry.note,
     target_name: entry.targetName,
     device_used: entry.deviceUsed,
@@ -77,7 +78,20 @@ export async function shareObservation(entry: ObservationLogEntry): Promise<stri
     attempt_rating: entry.attemptRating,
     public: true,
     ...(!useR2 && entry.photo ? { photo: entry.photo } : {}),
-  })
+  }
+  let record
+  try {
+    record = await pb.collection('atlas_observations').create(payload)
+  } catch (error) {
+    if (payload.event && isMissingRelationError(error)) {
+      // A locally mirrored or past-event link may not exist in remote
+      // sky_events; publish the card without the relation instead of failing.
+      delete payload.event
+      record = await pb.collection('atlas_observations').create(payload)
+    } else {
+      throw error
+    }
+  }
   if (useR2 && entry.photo) {
     const uploaded = await uploadObservationPhoto(record.id, entry.photo)
     await pb.collection('atlas_observations').update(record.id, { photo_r2_key: uploaded.key, photo_r2_size: uploaded.size })
@@ -85,4 +99,12 @@ export async function shareObservation(entry: ObservationLogEntry): Promise<stri
   await db.observations.update(entry.id, { remoteId: record.id, isPublic: true })
   void syncXpLedgerSoon()
   return shareUrlForRemoteId(record.id)
+}
+
+// Turn a public card back to private. The public page reads the PocketBase
+// row directly, so flipping `public` off closes it at once.
+export async function unshareObservation(entry: ObservationLogEntry): Promise<void> {
+  if (!pb.authStore.isValid) throw new Error('Sign in to change sharing')
+  if (entry.remoteId) await pb.collection('atlas_observations').update(entry.remoteId, { public: false })
+  await db.observations.update(entry.id, { isPublic: false })
 }

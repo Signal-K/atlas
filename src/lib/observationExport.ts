@@ -1,14 +1,17 @@
 import type { ObservationLogEntry } from './db'
 
-const CSV_COLUMNS: Array<{ key: keyof ObservationLogEntry; header: string }> = [
+const CSV_COLUMNS: Array<{ key?: keyof ObservationLogEntry; header: string; value?: (entry: ObservationLogEntry) => unknown }> = [
   { key: 'observedAt', header: 'Observed at' },
   { key: 'targetName', header: 'Target' },
   { key: 'note', header: 'Note' },
+  { key: 'result', header: 'Result' },
+  { header: 'Tags', value: (entry) => (entry.tags ?? []).join('; ') },
   { key: 'attemptRating', header: 'Rating' },
   { key: 'deviceUsed', header: 'Device' },
   { key: 'cameraRecipeUsed', header: 'Camera recipe' },
   { key: 'locationLabel', header: 'Location' },
   { key: 'conditionSummary', header: 'Conditions' },
+  { key: 'isPublic', header: 'Public' },
 ]
 
 function csvEscape(value: unknown): string {
@@ -22,7 +25,7 @@ function csvEscape(value: unknown): string {
 // project they're submitting to, not a direct-submit integration.
 export function observationsToCsv(entries: ObservationLogEntry[]): string {
   const header = CSV_COLUMNS.map((col) => csvEscape(col.header)).join(',')
-  const rows = entries.map((entry) => CSV_COLUMNS.map((col) => csvEscape(entry[col.key])).join(','))
+  const rows = entries.map((entry) => CSV_COLUMNS.map((col) => csvEscape(col.value ? col.value(entry) : col.key ? entry[col.key] : '')).join(','))
   return [header, ...rows].join('\n')
 }
 

@@ -4,18 +4,21 @@ import { useMemo } from 'react'
 // Design mockup's buildStarfield(): a seeded PRNG dot field. Deterministic
 // per (density, palette, theme) so it doesn't jitter across re-renders.
 // Mounted behind Hub, the Event Detail overlay, the Search overlay, and
-// onboarding.
+// onboarding. The workspace shows the `paper` palette from the iOS
+// PaperBackdrop on the --page frame around the plain document panel.
 //
 // The mockup also painted three blurred nebula "wash" circles (violet /
 // teal / ember) over the dot field. Those are gone: at blur(60px) and
 // 240-300px across they bled colour right across the whole viewport, so
 // what should have read as "stars over a night sky" read as "stars over a
-// colour gradient". The background behind this field is near-black
-// (--bg, #0a0a11) and flat now, which is the intent.
-export type StarfieldPalette = 'multicolour' | 'cool' | 'ember' | 'mono'
+// colour gradient".
+export type StarfieldPalette = 'multicolour' | 'paper' | 'cool' | 'ember' | 'mono'
 export type StarfieldMotion = 'drift' | 'static'
 
 const PALETTES: Record<StarfieldPalette, (dark: boolean) => string[]> = {
+  // Same violet, crimson, navy, pale violet and deep violet scatter as the
+  // iOS PaperBackdrop.
+  paper: () => ['rgb(140, 102, 242)', 'rgb(199, 64, 102)', 'rgb(41, 51, 140)', 'rgb(179, 158, 255)', 'rgb(89, 77, 153)'],
   multicolour: () => ['oklch(.72 .14 288)', 'oklch(.72 .14 200)', 'oklch(.76 .14 70)', 'oklch(.70 .14 15)', 'oklch(.74 .13 145)'],
   cool: () => ['oklch(.72 .12 250)', 'oklch(.74 .12 210)', 'oklch(.70 .12 288)'],
   ember: () => ['oklch(.76 .13 60)', 'oklch(.72 .13 25)', 'oklch(.74 .10 95)'],
@@ -65,7 +68,7 @@ export function Starfield({
         <i
           key={d.key}
           className="az-starfield-dot"
-          style={{ left: d.left, top: d.top, width: d.size, height: d.size, background: d.color, opacity: d.opacity }}
+          style={{ left: d.left, top: d.top, width: d.size, height: d.size, background: d.color, color: d.color, opacity: d.opacity }}
         />
       ))}
     </div>

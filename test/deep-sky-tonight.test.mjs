@@ -101,6 +101,20 @@ test('catalogue types map to plain-language classes', () => {
   assert.equal(deepSkyClassFor('double star'), null)
 })
 
+test('naked-eye how-to copy never tells the observer to use binoculars they do not have', () => {
+  const base = { now: new Date('2026-11-24T12:00:00Z'), lat: 51.5, lon: -0.12, timeZone: 'Europe/London', limit: 200 }
+  const eye = buildDeepSkyTonight({ ...base, gear: 'eye' })
+  assert.ok(eye.picks.length > 0)
+  for (const pick of eye.picks) {
+    assert.doesNotMatch(pick.howTo, /binoculars show|keep the binoculars braced|use medium power|find the spot at low power/i, pick.id)
+    assert.match(pick.howTo, /averted vision|fuzzy|sprinkle|glow/i, pick.id)
+  }
+  const binoculars = buildDeepSkyTonight({ ...base, gear: 'binoculars' })
+  assert.ok(binoculars.picks.some(pick => /binoculars/i.test(pick.howTo)), 'binocular picks still describe binocular viewing')
+  const scope = buildDeepSkyTonight({ ...base, gear: 'small' })
+  assert.ok(scope.picks.some(pick => /power|eyepiece/i.test(pick.howTo)), 'scope picks keep magnified viewing advice')
+})
+
 test('onboarding equipment picks the default gear', () => {
   assert.equal(defaultGearFromEquipment('telescope'), 'small')
   assert.equal(defaultGearFromEquipment('binoculars'), 'binoculars')

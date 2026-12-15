@@ -20,9 +20,12 @@ the ticket breakdown.
   collections; a sync queue flushes offline writes when reconnected
   (`src/lib/db.ts`, full sync engine tracked as AT-003).
 - PocketBase JS SDK client in `src/lib/pocketbase.ts`.
-- Widget-based dashboard: widgets self-register via
-  `src/widgets/registry.ts` (events, watchlist, weather, streak,
-  citizen-science &mdash; see AT-005 through AT-009).
+- Single-page workspace in `src/App.tsx` with feature components in
+  `src/components/` (Feed, Sky Dictionary, Collections, Calendar, Meteor
+  showers, Journal, Skills tree, Settings). Shared guide and briefing
+  components are previewed in the development-only workbench at `/app/inspect`
+  (see `docs/web-component-inventory.md`). The old self-registering widget
+  registry has been removed.
 - Event-source plugins (moon phase, meteor showers, ISS passes, ...) run
   out-of-band via scheduled GitHub Actions workflows, not in the app
   runtime (AT-004, AT-010, AT-011).
@@ -82,11 +85,13 @@ Star Sailors ecosystem, not just Atlas.
 | GitHub Actions runs | https://github.com/Signal-K/atlas/actions | CI, deploys, and the three scheduled jobs below. |
 | GitHub repo secrets/vars | https://github.com/Signal-K/atlas/settings/secrets/actions | Where credentials and deployment variables (below) live. |
 
-Local dev talks to the same production PocketBase by default
-(`.env.example` → `VITE_PB_URL=https://signal-k-pocketbase.fly.dev`) unless
-you override it with a local/Docker instance. For battery-friendly local work,
-prefer `make up`: it runs only PocketBase in Docker and runs Vite on the host.
-Use `make docker-up` only when you explicitly need the frontend container.
+Local dev defaults to a local PocketBase at `http://127.0.0.1:8094`
+(`.env.example`), so development never writes to the shared production
+database. Set `VITE_PB_URL` in `.env.local` when you need a different server.
+For battery-friendly local work, `make up` runs PocketBase in Docker and Vite
+on the host. `make up` expects the sibling `../backend` checkout and Docker;
+without them, run a PocketBase binary with `--dir pocketbase/pb_data` and
+`--migrationsDir pocketbase/migrations` on port 8094, then `npm run dev`.
 Use `make demo` for a no-Docker demo-mode frontend.
 
 For the data reconciliation and deployment sequence, see [the PocketBase cutover runbook](docs/operations/pocketbase-cutover.md).

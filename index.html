@@ -4,13 +4,37 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/newsreader-latin-400-800-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <!-- Matches --bg in the dark theme (#0a0a11). This is the status-bar /
-         PWA window chrome on mobile, so a navy value here painted a blue
-         band directly above a near-black app and undid the flat background. -->
-    <meta name="theme-color" content="#0a0a11" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Set the native paper (light) or violet-night (dark) theme before the
+      // first paint, so a dark-theme user never sees a light flash while the
+      // module bundle loads. main.tsx applies the same rule to keep it live.
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('atlas-theme')
+          const dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a11' : '#f6f4ef')
+        } catch {}
+      })()
+    </script>
+    <style>
+      .atlas-recovery-main { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #f6f4ef; color: #16151c; font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; text-align: center; }
+      .atlas-recovery-title { margin: 0 0 14px; font: 700 clamp(32px, 7vw, 52px)/1.05 Georgia, serif; letter-spacing: -0.015em; color: #16151c; }
+      .atlas-recovery-copy { margin: 0 auto 26px; max-width: 440px; color: #6b6875; line-height: 1.6; }
+      .atlas-recovery-button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: #6f63b8; color: #fffefb; font: 600 14px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+      html[data-theme='dark'] .atlas-recovery-main { background: #0a0a11; color: #f1efe9; }
+      html[data-theme='dark'] .atlas-recovery-title { color: #f1efe9; }
+      html[data-theme='dark'] .atlas-recovery-copy { color: #9b98a8; }
+      html[data-theme='dark'] .atlas-recovery-button { background: #b3a9ff; color: #0a0a11; }
+    </style>
+    <!-- The active theme-color meta is set before first paint and in
+         theme.ts: paper #f6f4ef in light, violet-night #0a0a11 in dark. -->
+    <meta name="theme-color" content="#f6f4ef" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Atlas" />
     <meta
       name="description"
@@ -99,12 +123,12 @@
             if (!root) return
             document.title = 'Atlas — Refresh required'
             root.innerHTML = `
-              <main style="min-height:100svh;display:grid;place-items:center;padding:24px;background:#10151d;color:#f1efe7;font-family:system-ui,-apple-system,sans-serif;text-align:center">
+              <main class="atlas-recovery-main">
                 <div style="max-width:520px">
-                  <img src="/atlas-icon.png" alt="" width="64" height="64" style="border-radius:50%;margin-bottom:20px">
-                  <h1 style="margin:0 0 14px;font:600 clamp(32px,7vw,52px)/1.05 Georgia,serif;color:#f1efe7">Atlas needs a fresh copy</h1>
-                  <p style="margin:0 auto 26px;max-width:440px;color:#c9c9c1;line-height:1.6">The app was updated while this page was open. Reload the latest version to get back to the sky.</p>
-                  <button id="atlas-recovery-button" type="button" style="min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#a8c7cb;color:#172027;font:700 13px system-ui;cursor:pointer">Reload latest version</button>
+                  <img src="/atlas-icon.png" alt="" width="64" height="64" style="border-radius:50%;margin-bottom:20px;background:#fff;padding:4px">
+                  <h1 class="atlas-recovery-title">Atlas needs a fresh copy</h1>
+                  <p class="atlas-recovery-copy">The app was updated while this page was open. Reload the latest version to get back to the sky.</p>
+                  <button id="atlas-recovery-button" class="atlas-recovery-button" type="button">Reload latest version</button>
                 </div>
               </main>
             `

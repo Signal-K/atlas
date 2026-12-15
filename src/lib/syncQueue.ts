@@ -36,8 +36,17 @@ const handlers: Partial<Record<SyncQueueItem['collection'], (item: SyncQueueItem
   },
   atlas_observations: async (item) => {
     const entry = await db.observations.get(item.recordId)
-    if (!entry || entry.remoteId) return
+    if (!entry) return
     if (entry.userId !== pb.authStore.record?.id) throw new Error('observation belongs to a different account')
+    if (item.op === 'update') {
+      if (!entry.remoteId) return
+      const { updateObservationRemote } = await import('./sync')
+      const photoChanged = (item.payload as { photoChanged?: boolean } | undefined)?.photoChanged === true
+      const updated = await updateObservationRemote(entry, { photoChanged })
+      if (!updated) throw new Error('observation edit still waiting for a successful sync')
+      return
+    }
+    if (item.op !== 'create' || entry.remoteId) return
     const { pushObservation } = await import('./sync')
     const remoteId = await pushObservation(entry)
     if (!remoteId) throw new Error('observation still waiting for a successful sync')
@@ -77,6 +86,18 @@ export async function enqueueObservationRetry(recordId: string): Promise<void> {
   const rows = await db.syncQueue.where('collection').equals('atlas_observations').toArray()
   if (rows.some((row) => row.recordId === recordId && row.op === 'create')) return
   await enqueueSync('atlas_observations', 'create', recordId)
+}
+
+export async function enqueueObservationUpdate(recordId: string, userId: string, photoChanged = false): Promise<void> {
+  const rows = await db.syncQueue.where('collection').equals('atlas_observations').toArray()
+  const existing = rows.find((row) => row.recordId === recordId && row.op === 'update')
+  if (existing?.id != null) {
+    if (photoChanged) {
+      await db.syncQueue.update(existing.id, { payload: { user: userId, photoChanged: true }, queuedAt: new Date().toISOString() })
+    }
+    return
+  }
+  await enqueueSync('atlas_observations', 'update', recordId, { user: userId, photoChanged })
 }
 
 let flushing = false
