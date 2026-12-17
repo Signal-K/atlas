@@ -4,6 +4,7 @@ import { buildDailyObservingTargets } from '../lib/visiblePlanets'
 import type { Equipment } from '../lib/feedEquipment'
 import type { CurrentLocation } from '../lib/currentLocation'
 import type { SkyEvent } from '../lib/db'
+import { MobileIcon } from './mobile/MobileIcon'
 
 function focusRank(kind: string, equipment: Equipment): number {
   if (equipment === 'eye') return kind === 'bright_star' ? 0 : 1
@@ -11,12 +12,15 @@ function focusRank(kind: string, equipment: Equipment): number {
   return kind === 'telescope_target' ? 0 : 1
 }
 
-export function DailyFocus({ city, equipment, onRecommendation, onOpenTarget, onShowMore }: {
+export function DailyFocus({ city, equipment, onRecommendation, onOpenTarget, onShowMore, saved = false, pending = false, onToggleSave }: {
   city: CurrentLocation
   equipment: Equipment
   onRecommendation?: (target: SkyEvent | null) => void
   onOpenTarget: (target: SkyEvent) => void
   onShowMore: () => void
+  saved?: boolean
+  pending?: boolean
+  onToggleSave?: () => void
 }) {
   const startKey = new Intl.DateTimeFormat('en-CA', { timeZone: city.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
   const chosen = useMemo(() => {
@@ -30,11 +34,55 @@ export function DailyFocus({ city, equipment, onRecommendation, onOpenTarget, on
 
   useEffect(() => { onRecommendation?.(chosen) }, [chosen, onRecommendation])
 
-  return <section className="daily-focus" aria-label="Daily observing focus" data-component="daily-focus">
-    <div className="briefing-heading"><h2>One thing to see</h2><span className="data-label">Tonight’s pick</span></div>
-    {chosen ? <>
-      <h3>{chosen.title}</h3><p>{chosen.description}</p>
-      <div className="focus-actions"><button type="button" className="quiet-button" onClick={() => onOpenTarget(chosen)}>View target details</button><button type="button" className="text-button" onClick={onShowMore}>See more tonight <span aria-hidden="true">↓</span></button></div>
-    </> : <><p>No suitable target is calculated for this gear and location tonight.</p><button type="button" className="text-button" onClick={onShowMore}>Explore tonight’s sky</button></>}
-  </section>
+  return (
+    <section className="daily-focus" aria-label="Daily observing focus" data-component="daily-focus">
+      <div className="focus-rail" aria-hidden="true">
+        <span className="focus-rail-number">01</span>
+        <span className="focus-rail-line" />
+      </div>
+      <div className="focus-main">
+        <div className="focus-heading">
+          <div>
+            <p className="eyebrow">Your first stop tonight</p>
+            <h2>One thing to see</h2>
+          </div>
+          <span className="focus-pick-badge">Tonight’s pick</span>
+        </div>
+        {chosen ? (
+          <>
+            <h3>{chosen.title}</h3>
+            <p className="focus-description">{chosen.description}</p>
+            <div className="focus-actions">
+              {onToggleSave && (
+                <button
+                  type="button"
+                  className={`az-btn ${saved ? '' : 'az-btn-primary'} focus-plan-button`}
+                  aria-pressed={saved}
+                  aria-label={saved ? `Remove ${chosen.title} from your night plan` : `Add ${chosen.title} to your night plan`}
+                  disabled={pending}
+                  onClick={onToggleSave}
+                >
+                  <MobileIcon name={saved ? 'check' : 'plus'} size={16} />
+                  {pending ? 'Saving…' : saved ? 'In your plan' : 'Add to plan'}
+                </button>
+              )}
+              <button type="button" className="quiet-button" onClick={() => onOpenTarget(chosen)}>
+                View target details
+              </button>
+              <button type="button" className="text-button focus-more-link" onClick={onShowMore}>
+                See more tonight <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="focus-description">No suitable target is calculated for this gear and location tonight.</p>
+            <div className="focus-actions">
+              <button type="button" className="text-button focus-more-link" onClick={onShowMore}>See more tonight <span aria-hidden="true">↓</span></button>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
 }

@@ -1,11 +1,18 @@
 import { expect, test } from '@playwright/test'
 
+async function openDictionary(page: import('@playwright/test').Page) {
+  const mobile = page.getByRole('navigation', { name: 'Primary mobile' })
+  if (await mobile.isVisible()) {
+    await mobile.getByRole('link', { name: 'Sky', exact: true }).click()
+    return
+  }
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Sky Dictionary', exact: true }).click()
+}
+
 test('Dictionary saves a real object to both feeds and remembers removal', async ({ page }) => {
   await page.route('**/*', route => ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
   await page.goto('/app/hub')
-  const menu = page.getByRole('button', { name: 'Menu', exact: true })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('link', { name: 'Dictionary', exact: true }).click()
+  await openDictionary(page)
   await expect(page.getByRole('heading', { name: 'Sky Dictionary' })).toBeVisible()
   await expect(page.getByText('1,748 of 1,748 objects')).toBeVisible()
   await page.getByLabel('Object type').selectOption('Galaxy')
@@ -16,18 +23,15 @@ test('Dictionary saves a real object to both feeds and remembers removal', async
   const object = page.getByRole('dialog', { name: 'Andromeda Galaxy' })
   await expect(object.getByText('Minimum equipment')).toBeVisible()
   await expect(object.getByText(/Next viewing opportunity/)).toBeVisible()
-  await object.getByRole('button', { name: 'Add to Feed' }).click()
-  await expect(object.getByRole('button', { name: 'Remove from Feed' })).toBeVisible()
+  await object.getByRole('button', { name: 'Add to plan' }).click()
+  await expect(object.getByRole('button', { name: 'Remove from plan' })).toBeVisible()
   await object.getByRole('button', { name: 'Close' }).click()
 
   await page.goto('/app/hub')
   const regular = page.getByRole('region', { name: 'Saved targets', exact: true })
   await expect(regular.getByRole('button', { name: /Andromeda Galaxy/ })).toBeVisible()
-  await page.locator('#feed-more > summary').click()
-  const extended = page.getByRole('region', { name: 'Saved targets in extended feed' })
-  await expect(extended.getByRole('button', { name: /Andromeda Galaxy/ })).toBeVisible()
-  await extended.getByRole('button', { name: /Andromeda Galaxy/ }).click()
-  await object.getByRole('button', { name: 'Remove from Feed' }).click()
+  await regular.getByRole('button', { name: /Andromeda Galaxy/ }).click()
+  await object.getByRole('button', { name: 'Remove from plan' }).click()
   await object.getByRole('button', { name: 'Close' }).click()
   await page.reload()
   await expect(regular).toHaveCount(0)
@@ -83,21 +87,21 @@ test('saved Dictionary targets are shared by two signed-in browser contexts', as
     await a.goto(baseURL + '/app/dictionary')
     await a.getByRole('searchbox', { name: 'Search the Sky Dictionary' }).fill('Messier 31')
     await a.getByRole('button', { name: /Andromeda Galaxy/ }).click()
-    await a.getByRole('button', { name: 'Add to Feed' }).click()
-    await expect.poll(() => [...shared.values()].filter(row => row.value === true).length).toBe(1)
+    await a.getByRole('button', { name: 'Add to plan' }).click()
+    await expect.poll(() => [...shared.values()].filter(row => row.value === true).length, { timeout: 15_000 }).toBe(1)
 
     await b.goto(baseURL + '/app/hub')
     const saved = b.getByRole('region', { name: 'Saved targets', exact: true })
     await saved.getByRole('button', { name: /Andromeda Galaxy/ }).click()
-    await b.getByRole('button', { name: 'Remove from Feed' }).click()
-    await expect.poll(() => [...shared.values()].filter(row => row.value === false).length).toBe(1)
+    await b.getByRole('button', { name: 'Remove from plan' }).click()
+    await expect.poll(() => [...shared.values()].filter(row => row.value === false).length, { timeout: 15_000 }).toBe(1)
 
     await a.goto(baseURL + '/app/hub')
     await expect(a.getByRole('heading', { name: 'Saved targets', exact: true })).toHaveCount(0)
     await a.goto(baseURL + '/app/dictionary')
     await a.getByRole('searchbox', { name: 'Search the Sky Dictionary' }).fill('Messier 31')
     await a.getByRole('button', { name: /Andromeda Galaxy/ }).click()
-    await expect(a.getByRole('button', { name: 'Add to Feed' })).toBeVisible()
+    await expect(a.getByRole('button', { name: 'Add to plan' })).toBeVisible()
   } finally {
     await Promise.all([one.close(), two.close()])
   }

@@ -115,3 +115,56 @@ test('account target operations sync across isolated devices, including offline 
     else delete globalThis.localStorage
   }
 })
+
+test('saved target sync starts another pass when a tap lands during sync', async () => {
+  const storage = new Map()
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+  })
+  try {
+    const { changeSyncedTarget, readSyncedTargetIDs, syncSavedTargets } =
+      await import('../src/lib/dictionarySavedTargets.ts')
+    const scope = 'user-rerun'
+    const remote = new Map()
+    const putKeys = []
+    let pulls = 0
+    let markPutStarted
+    const putStarted = new Promise(resolve => { markPutStarted = resolve })
+    let releasePut
+    const putBlocked = new Promise(resolve => { releasePut = resolve })
+    const transport = {
+      stillOwns: () => true,
+      pull: async () => {
+        pulls += 1
+        return [...remote.values()]
+      },
+      put: async op => {
+        putKeys.push(op.key)
+        if (putKeys.length === 1) {
+          markPutStarted()
+          await putBlocked
+        }
+        remote.set(op.key, op)
+      },
+    }
+
+    assert.deepEqual(changeSyncedTarget(scope, 'm31'), ['m31'])
+    const first = syncSavedTargets(scope, transport)
+    await putStarted
+    assert.deepEqual(changeSyncedTarget(scope, 'body-moon').sort(), ['body-moon', 'm31'])
+    const second = syncSavedTargets(scope, transport)
+    assert.equal(second, first)
+    releasePut()
+    await first
+
+    assert.equal(pulls, 2, 'the tap starts a second sync pass')
+    assert.equal(putKeys.length, 2)
+    assert.deepEqual([...remote.keys()].sort(), [...putKeys].sort())
+    assert.deepEqual(readSyncedTargetIDs(scope).sort(), ['body-moon', 'm31'])
+  } finally {
+    if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage)
+    else delete globalThis.localStorage
+  }
+})

@@ -99,32 +99,48 @@ type TargetTransport = {
   pull: () => Promise<TargetOperation[]>;
   put: (op: TargetOperation) => Promise<void>;
 }
-const active = new Map<string, Promise<void>>()
+interface ActiveSync {
+  promise: Promise<void>
+  rerun: boolean
+}
+const active = new Map<string, ActiveSync>()
+
+async function runTargetSync(scope: string, transport: TargetTransport): Promise<void> {
+  const remote = await transport.pull()
+  if (!transport.stillOwns()) return
+  const state = readSync(scope)
+  merge(state, remote)
+  localStorage.setItem(syncKey(scope), JSON.stringify(state))
+  const seen = new Set(remote.map(op => op.key))
+  for (const [id, op] of Object.entries(state.pending)) {
+    if (!transport.stillOwns()) return
+    if (!seen.has(op.key) && state.latest[id]?.key === op.key) await transport.put(op)
+    if (!transport.stillOwns()) return
+    // Re-read after awaiting to preserve a new tap made during sync.
+    const current = readSync(scope)
+    if (current.pending[id]?.key === op.key) delete current.pending[id]
+    localStorage.setItem(syncKey(scope), JSON.stringify(current))
+  }
+}
 
 export function syncSavedTargets(scope: string, transport: TargetTransport): Promise<void> {
   if (!transport.stillOwns()) return Promise.resolve()
   const running = active.get(scope)
-  if (running) return running
+  if (running) {
+    // A tap that lands during an in-flight pull must start another pass.
+    running.rerun = true
+    return running.promise
+  }
 
-  const job = (async () => {
-    const remote = await transport.pull()
-    if (!transport.stillOwns()) return
-    const state = readSync(scope)
-    merge(state, remote)
-    localStorage.setItem(syncKey(scope), JSON.stringify(state))
-    const seen = new Set(remote.map(op => op.key))
-    for (const [id, op] of Object.entries(state.pending)) {
-      if (!transport.stillOwns()) return
-      if (!seen.has(op.key) && state.latest[id]?.key === op.key) await transport.put(op)
-      if (!transport.stillOwns()) return
-      // Re-read after awaiting to preserve a new tap made during sync.
-      const current = readSync(scope)
-      if (current.pending[id]?.key === op.key) delete current.pending[id]
-      localStorage.setItem(syncKey(scope), JSON.stringify(current))
-    }
-  })().finally(() => { active.delete(scope) })
-  active.set(scope, job)
-  return job
+  const entry: ActiveSync = { promise: Promise.resolve(), rerun: false }
+  entry.promise = (async () => {
+    do {
+      entry.rerun = false
+      await runTargetSync(scope, transport)
+    } while (entry.rerun && transport.stillOwns())
+  })().finally(() => { if (active.get(scope) === entry) active.delete(scope) })
+  active.set(scope, entry)
+  return entry.promise
 }
 
 export function isTargetSyncStorageChange(scope: string, event: StorageEvent): boolean {

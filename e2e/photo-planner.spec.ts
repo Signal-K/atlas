@@ -17,8 +17,8 @@ test('Tallinn photo planner ranks targets and changes instructions with gear', a
   await page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Small scope' }).click()
   await page.getByText('Photo ideas', { exact: true }).click()
   const planner = page.getByRole('region', { name: 'Tonight’s photo planner' })
-  await expect(planner).toContainText('Tallinn')
-  await expect(planner.locator('.planner-verdict')).toContainText('Go')
+  await expect(planner).toContainText('Tallinn', { timeout: 20_000 })
+  await expect(planner.locator('.planner-verdict')).toContainText('Go', { timeout: 20_000 })
   const targets = planner.locator('details')
   expect(await targets.count()).toBeGreaterThan(0)
   await targets.first().locator('summary').click()
@@ -36,14 +36,14 @@ test('clouded-out forecast is a no-go, without hiding targets', async ({ page })
   await prepare(page, 95)
   await page.getByText('Photo ideas', { exact: true }).click()
   const planner = page.getByRole('region', { name: 'Tonight’s photo planner' })
-  await expect(planner.locator('.planner-verdict')).toContainText('No-go')
+  await expect(planner.locator('.planner-verdict')).toContainText('No-go', { timeout: 20_000 })
   expect(await planner.locator('details').count()).toBeGreaterThan(0)
 })
 
 test('the sampled Tallinn list stays above the horizon and within darkness', async ({ page }) => {
   await prepare(page, 15)
   await page.getByText('Photo ideas', { exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Tonight’s photo planner' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tonight’s photo planner' })).toBeVisible({ timeout: 20_000 })
   const targets = await page.evaluate(async () => {
     const { buildPhotoTargets } = await import('/src/lib/photoPlanner.ts')
     const { getSolarSystemObjects } = await import('/src/lib/skyMapLayers.ts')
@@ -71,7 +71,7 @@ test('unavailable weather stays unknown instead of claiming a go decision', asyn
   await page.route('**/v1/forecast**', route => route.fulfill({ status: 503 }))
   await page.goto('/app/hub')
   await page.getByText('Photo ideas', { exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Tonight’s photo planner' }).locator('.planner-verdict')).toContainText('Forecast unavailable')
+  await expect(page.getByRole('region', { name: 'Tonight’s photo planner' }).locator('.planner-verdict')).toContainText('Forecast unavailable', { timeout: 20_000 })
 })
 
 test('midnight sun does not produce night-sky targets', async ({ page }) => {

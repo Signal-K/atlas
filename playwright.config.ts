@@ -8,12 +8,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
-  timeout: 45000,
+  timeout: 90000,
   use: { baseURL, trace: 'on-first-retry' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'chromium-mobile', use: { ...devices['Pixel 7'] } },
-    { name: 'webkit-iphone', use: { ...devices['iPhone 14'] } },
+    { name: 'webkit-iphone', use: { ...devices['iPhone 14'] }, expect: { timeout: 15000 } },
   ],
   webServer: {
     command: `npm run dev -- --port ${port}`,

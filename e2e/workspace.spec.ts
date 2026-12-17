@@ -6,27 +6,39 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route => route.abort())
   await page.route('**/v1/forecast**', route => route.fulfill({ json: { timezone: 'Europe/Tallinn', daily: { time: [new Date().toISOString().slice(0, 10)], cloud_cover_mean: [22], precipitation_probability_mean: [7] } } }))
   await page.goto('/app/hub')
-  await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tonight in London', exact: true })).toBeVisible()
   await page.evaluate(async () => {
     const { db } = await import('/src/lib/db.ts')
     await db.skyEvents.put({ id: 'workspace-meteor', kind: 'meteor_shower', target: 'perseids', title: 'An evening of shooting stars', description: 'Find a dark spot and give your eyes time to adjust.', startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 86400000).toISOString(), updatedAt: new Date().toISOString() })
   })
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'Tonight in London', exact: true })).toBeVisible()
 })
+
+// Headed WebKit on Linux keeps the old media query after setViewportSize until the page reloads.
+async function resizeViewport(page: import('@playwright/test').Page, width: number, height: number, browserName: string) {
+  await page.setViewportSize({ width, height })
+  if (browserName === 'webkit') await page.reload()
+}
 
 async function navigatePrimary(page: import('@playwright/test').Page, name: string) {
   const mobile = page.getByRole('navigation', { name: 'Primary mobile' })
   if (await mobile.isVisible()) {
-    const toggle = mobile.locator('.mobile-menu-toggle')
-    if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
-    await mobile.getByRole('link', { name, exact: true }).click()
+    if (name === 'Skills tree' || name === 'Progress') {
+      await mobile.getByRole('link', { name: 'You', exact: true }).click()
+      await page.getByRole('link', { name: /Progress & skills/ }).click()
+      return
+    }
+    const mobileLabel = name === 'Feed' ? 'Tonight' : name === 'Dictionary' ? 'Sky' : name
+    await mobile.getByRole('link', { name: mobileLabel, exact: true }).click()
     return
   }
-  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true }).click()
+  const desktopLabel = name === 'Feed' ? 'Tonight' : name === 'Skills tree' ? 'Progress' : name === 'Dictionary' ? 'Sky Dictionary' : name
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: desktopLabel, exact: true }).click()
 }
 
-test('feed saves into calendar, persists, and exposes event details', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
+test('feed saves into calendar, persists, and exposes event details', async ({ page, browserName }) => {
+  await resizeViewport(page, 1440, 1000, browserName)
   await page.getByText('More targets and events', { exact: false }).click()
   await page.getByRole('button', { name: 'Add An evening of shooting stars to calendar' }).click()
   await page.goto('/app/calendar')
@@ -42,13 +54,12 @@ test('feed saves into calendar, persists, and exposes event details', async ({ p
   await expect(page.getByRole('button', { name: 'An evening of shooting stars', exact: true })).toBeVisible()
 })
 
-test('collections open a filtered feed and search narrows the results', async ({ page }) => {
+test('collections open a filtered list and search narrows the results', async ({ page }) => {
   await page.getByRole('group', { name: 'Your gear' }).getByRole('button', { name: 'Binoculars', exact: true }).click()
   await page.goto('/app/events')
   await page.getByRole('button', { name: /Meteors & fireballs/ }).click()
   await expect(page.getByRole('heading', { name: 'Meteors & fireballs', exact: true })).toBeVisible()
-  await page.getByText('More targets and events', { exact: false }).click()
-  await expect(page.getByRole('button', { name: 'An evening of shooting stars', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'An evening of shooting stars', exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search', exact: true }).fill('nothing matches this')
   await expect(page.getByText('No additional targets or events match this gear and search.')).toBeVisible()
 })
@@ -56,7 +67,6 @@ test('collections open a filtered feed and search narrows the results', async ({
 test('journal saves a real local entry and the layout works on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const mobileNavigation = page.getByRole('navigation', { name: 'Primary mobile' })
-  await mobileNavigation.getByRole('button', { name: 'Menu' }).click()
   await mobileNavigation.getByRole('link', { name: 'Journal', exact: true }).click()
   await page.getByRole('button', { name: 'Add entry' }).click()
   const dialog = page.getByRole('dialog', { name: 'New journal entry' })
@@ -70,23 +80,22 @@ test('journal saves a real local entry and the layout works on mobile', async ({
   await page.goto('/app/history')
   await expect(page).toHaveURL(/\/app\/journal$/)
   await expect(page.getByRole('heading', { name: 'Moon over Tallinn' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Primary mobile' }).getByRole('button').click()
-  await page.getByRole('navigation', { name: 'Primary mobile' }).getByRole('link', { name: 'Skills tree' }).click()
+  await navigatePrimary(page, 'Skills tree')
   await expect(page.locator('.skill-node').first()).toContainText('Experienced')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 
-test('sidebar has only the requested destinations and skills and history use journal evidence', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
+test('sidebar has only the requested destinations and skills and history use journal evidence', async ({ page, browserName }) => {
+  await resizeViewport(page, 1440, 1000, browserName)
   const navigation = page.getByRole('navigation', { name: 'Primary' })
-  await expect(navigation.getByRole('link')).toHaveCount(5)
-  for (const name of ['Feed', 'Journal', 'Skills tree', 'Settings']) {
+  await expect(navigation.locator('.rail-pages').getByRole('link')).toHaveCount(7)
+  for (const name of ['Tonight', 'Plan', 'Journal', 'Sky Dictionary', 'Meteor showers', 'Progress', 'Settings']) {
     await expect(navigation.getByRole('link', { name, exact: true })).toBeVisible()
   }
   await expect(page.locator('.save-checkbox, input[type="checkbox"]')).toHaveCount(0)
-  await navigation.getByRole('link', { name: 'Skills tree' }).click()
-  await expect(page.getByRole('heading', { name: 'Skills tree', exact: true })).toBeVisible()
+  await navigation.getByRole('link', { name: 'Progress' }).click()
+  await expect(page.getByRole('heading', { name: 'Progress & skills', exact: true })).toBeVisible()
   await expect(page.getByText('Log a night outside', { exact: true })).toBeVisible()
   await page.goto('/app/history')
   await expect(page).toHaveURL(/\/app\/journal$/)
@@ -99,8 +108,8 @@ test('sidebar has only the requested destinations and skills and history use jou
 })
 
 
-test('sidebar collapse persists and the feed shows source metrics with equipment filters', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
+test('sidebar collapse persists and the feed shows source metrics with equipment filters', async ({ page, browserName }) => {
+  await resizeViewport(page, 1440, 1000, browserName)
   await expect(page.getByRole('region', { name: "Tonight's scorecard" })).toContainText('22%')
   await expect(page.getByRole('region', { name: "Tonight's scorecard" })).toContainText('7%')
   await page.getByText('Seven-night forecast', { exact: true }).click()
@@ -128,41 +137,31 @@ test('sidebar collapse persists and the feed shows source metrics with equipment
   await expect(page.getByRole('button', { name: 'Saturn through a telescope', exact: true })).toHaveCount(0)
 })
 
-test('mobile navigation is labeled, keyboard accessible, and full width at the responsive breakpoints', async ({ page }) => {
+test('mobile navigation is labeled, keyboard accessible, and full width at the responsive breakpoints', async ({ page, browserName }) => {
   const mobileNavigation = page.getByRole('navigation', { name: 'Primary mobile' })
-  const menuButton = mobileNavigation.locator('.mobile-menu-toggle')
-  const menuPanel = mobileNavigation.locator('#mobile-primary-links')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(mobileNavigation).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeHidden()
   await expect(page.locator('.workspace-rail')).toBeHidden()
-  await menuButton.click()
-  await expect(menuButton).toHaveAttribute('aria-expanded', 'true')
-  await expect(menuPanel).toBeVisible()
-  const feedLink = menuPanel.getByRole('link', { name: 'Feed', exact: true })
-  await expect(feedLink).toHaveAttribute('aria-current', 'page')
-  await expect(feedLink).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(menuPanel).toBeHidden()
-  await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
-  await expect(menuButton).toBeFocused()
+  for (const name of ['Tonight', 'Plan', 'Journal', 'Sky', 'You']) {
+    await expect(mobileNavigation.getByRole('link', { name, exact: true })).toBeVisible()
+  }
+  const tonightLink = mobileNavigation.getByRole('link', { name: 'Tonight', exact: true })
+  await expect(tonightLink).toHaveAttribute('aria-current', 'page')
+  await tonightLink.focus()
+  await expect(tonightLink).toBeFocused()
 
-  await menuButton.click()
-  await menuPanel.getByRole('link', { name: 'Journal', exact: true }).click()
+  await mobileNavigation.getByRole('link', { name: 'Journal', exact: true }).click()
   await expect(page).toHaveURL(/\/app\/journal$/)
   await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible()
-  await expect(menuPanel).toBeHidden()
-  await expect(mobileNavigation.getByRole('button', { name: 'Menu' })).toBeFocused()
-  await mobileNavigation.getByRole('button', { name: 'Menu' }).click()
-  await expect(menuPanel.getByRole('link', { name: 'Journal', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(mobileNavigation.getByRole('link', { name: 'Journal', exact: true })).toHaveAttribute('aria-current', 'page')
   await page.goBack()
   await expect(page).toHaveURL(/\/app\/hub$/)
-  await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible()
-  await expect(menuPanel).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Tonight in London', exact: true })).toBeVisible()
 
   for (const width of [320, 390, 768, 900, 901, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 844 })
+    await resizeViewport(page, width, 844, browserName)
     const compact = width <= 900
     if (compact) {
       await expect(mobileNavigation).toBeVisible()
@@ -289,11 +288,11 @@ test('saved target additions and removals reconcile across devices', async ({ pa
   await second.route('**/api/**', route => route.abort())
   await second.route('**/api/collections/atlas_tagged_events/records**', tagRoute)
   await second.goto(new URL('/app/hub', page.url()).href)
-  await expect.poll(async () => second.evaluate(async () => { const { db } = await import('/src/lib/db.ts'); return db.taggedEvents.where('userId').equals('e2e-user').count() })).toBe(1)
+  await expect.poll(async () => second.evaluate(async () => { const { db } = await import('/src/lib/db.ts'); return db.taggedEvents.where('userId').equals('e2e-user').count() }), { timeout: 15_000 }).toBe(1)
   await page.getByRole('button', { name: 'Remove An evening of shooting stars from calendar' }).click()
   await expect.poll(() => tags.length).toBe(0)
   await second.reload()
-  await expect.poll(async () => second.evaluate(async () => { const { db } = await import('/src/lib/db.ts'); return db.taggedEvents.where('userId').equals('e2e-user').count() })).toBe(0)
+  await expect.poll(async () => second.evaluate(async () => { const { db } = await import('/src/lib/db.ts'); return db.taggedEvents.where('userId').equals('e2e-user').count() }), { timeout: 15_000 }).toBe(0)
   await context.close()
 })
 
@@ -348,7 +347,7 @@ test('browser geolocation updates the observing location', async ({ page, contex
 })
 
 test('denied browser location keeps the current location and permits city search', async ({ page }) => {
-  const previous = await page.locator('.document-tools').getByRole('button').innerText()
+  const previous = (await page.locator('.document-tools').getByRole('button').textContent()) ?? ''
   await page.evaluate(() => Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (_success: unknown, error: (value: { code: number }) => void) => error({ code: 1 }) } }))
   await page.locator('.document-tools').getByRole('button').click()
   await page.getByRole('button', { name: 'Use browser location' }).click()

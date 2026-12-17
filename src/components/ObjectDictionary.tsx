@@ -31,7 +31,7 @@ export function ObjectDictionary({ city, query, saved, onOpen }: { city: City; q
   }, [search, kind, constellation, gear, window, city])
   const count = page.query === search ? page.limit : PAGE_SIZE
   return <section className="object-dictionary" aria-label="Sky objects">
-    <p className="document-intro">Find a star, planet or deep-sky object and save it to your Feed. Viewing times use the sky above {city.name}, not the cloud forecast.</p>
+    <p className="document-intro">Find a star, planet or deep-sky object and save it to your plan. Viewing times use the sky above {city.name}, not the cloud forecast.</p>
     <div className="dictionary-filters">
       <label>Object type<select value={kind} onChange={event => { setKind(event.target.value); resetPage() }}><option value="">Any type</option>{DICTIONARY_KINDS.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Constellation<select value={constellation} onChange={event => { setConstellation(event.target.value); resetPage() }}><option value="">Any constellation</option>{DICTIONARY_CONSTELLATIONS.map(value => <option key={value}>{value}</option>)}</select></label>
@@ -73,8 +73,8 @@ export function DictionaryTargetDetails({ target, city, saved, onToggle }: { tar
       <p>{next ? `Around ${formatViewingDate(next, city.timeZone)}` : 'No suitable night-time position found in the next 7 days.'}</p>
       <small>Approximate geometry: 15° above the horizon with the Sun at least 12° below it. Check cloud and local conditions separately.</small>
     </div>
-    <button type="button" className="quiet-button" aria-pressed={saved} onClick={onToggle}>{saved ? 'Remove from Feed' : 'Add to Feed'}</button>
-    {saved && <p className="dictionary-save-note" role="status">Saved to Feed and More targets and events on this device.</p>}
+    <button type="button" className="quiet-button" aria-pressed={saved} onClick={onToggle}>{saved ? 'Remove from plan' : 'Add to plan'}</button>
+    {saved && <p className="dictionary-save-note" role="status">Saved to your plan and More targets and events on this device.</p>}
   </div>
 }
 
@@ -84,7 +84,7 @@ export function SavedDictionaryTargets({ ids, city, onOpen, extended = false }: 
   const visible = expanded ? targets : targets.slice(0, extended ? 15 : 5)
   const sky = useMemo(() => extended && targets.length ? observingSamples(city, new Date()) : undefined, [city, extended, targets.length])
   if (!targets.length) return null
-  return <section className="saved-dictionary-targets" aria-label={extended ? 'Saved targets in extended feed' : 'Saved targets'}>
+  return <section className="saved-dictionary-targets" aria-label={extended ? 'Saved targets in More targets and events' : 'Saved targets'}>
     <div className="dictionary-section-heading"><h2>Saved targets</h2>{!extended && <Link to="/app/dictionary">Open Dictionary</Link>}</div>
     <ul className="dictionary-results">{visible.map(target => {
       const next = sky ? nextObservingSample(target, sky) : undefined
