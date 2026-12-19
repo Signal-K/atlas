@@ -22,7 +22,7 @@ struct CaptureView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 18) {
                         AtlasPageHeader(title: "Capture", eyebrow: "YOUR OBSERVATION",
                                         subtitle: "Save a sky photo with its time and place.")
