@@ -45,6 +45,7 @@
 		67F37539074E9F805DFC9D1A /* SkyPassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A73F941F4ABFFA1ABA23DD /* SkyPassView.swift */; };
 		697A73B1374207E9F6D26CD2 /* StarsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCECA1351BA55873C726AA0 /* StarsCard.swift */; };
 		709D83EE5AEED2CEA44EF399 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 501EC134D3EAAFC60EDBD33C /* CaptureView.swift */; };
+		A11CE001C0DE4A1180000001 /* CaptureComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE001C0DE4A1180000002 /* CaptureComponents.swift */; };
 		7172B86BF7F42FCE6953688A /* AtlasApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F462E6BAFD5BEDE32C2E7982 /* AtlasApp.swift */; };
 		77244E688125DF8E14DC27A8 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902AD7BA8EC6E0832FA57299 /* Brand.swift */; };
 		773D95C07386C69A1256CFBA /* StoreKitProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20915E09A07851B9F0E269F /* StoreKitProvider.swift */; };
@@ -99,6 +100,7 @@
 		44A73F941F4ABFFA1ABA23DD /* SkyPassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyPassView.swift; sourceTree = "<group>"; };
 		4B07182D4BD572A0C65C5776 /* TonightModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightModel.swift; sourceTree = "<group>"; };
 		501EC134D3EAAFC60EDBD33C /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
+		A11CE001C0DE4A1180000002 /* CaptureComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureComponents.swift; sourceTree = "<group>"; };
 		509A4C1DCD2BA8C36C3B2C2D /* Atlas.storekit */ = {isa = PBXFileReference; path = Atlas.storekit; sourceTree = "<group>"; };
 		53DAECE56DF3272D21093BDB /* CaptureUploadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureUploadService.swift; sourceTree = "<group>"; };
 		5CCE7E0DBEAEE5B220034014 /* EventSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventSource.swift; sourceTree = "<group>"; };
@@ -343,6 +345,7 @@
 			children = (
 				A23A315CFA4D0E82BA3C8EC3 /* CameraImagePicker.swift */,
 				53DAECE56DF3272D21093BDB /* CaptureUploadService.swift */,
+				A11CE001C0DE4A1180000002 /* CaptureComponents.swift */,
 				501EC134D3EAAFC60EDBD33C /* CaptureView.swift */,
 				91C2CE52C3F0CA04BD864A76 /* CaptureViewModel.swift */,
 			);
@@ -539,6 +542,7 @@
 				F9E5D05634AD6CABD920E9FA /* CameraImagePicker.swift in Sources */,
 				2A0A0B6E272CEC3B9E6F3442 /* CameraView.swift in Sources */,
 				5043105CC1D568F5EEDA75E6 /* CaptureUploadService.swift in Sources */,
+				A11CE001C0DE4A1180000001 /* CaptureComponents.swift in Sources */,
 				709D83EE5AEED2CEA44EF399 /* CaptureView.swift in Sources */,
 				20A7F5A7DB5520CB4CE25261 /* CaptureViewModel.swift in Sources */,
 				0CCD973D110E36EE8E226914 /* ChallengeService.swift in Sources */,
