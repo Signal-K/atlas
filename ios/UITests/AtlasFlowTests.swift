@@ -197,4 +197,33 @@ final class AtlasFlowTests: XCTestCase {
         shot("skypass")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'polar'")).element.exists)
     }
+
+    func testCaptureTabOpensThePhotoFirstScreen() {
+        launch(["-AtlasFixtureSignedIn", "-AtlasEquipment", "phone", "-AtlasFixtures"])
+        dismissPrompts()
+
+        let captureTab = app.tabBars.buttons["Capture"]
+        XCTAssertTrue(captureTab.waitForExistence(timeout: 10), "Capture tab is available from the main shell")
+        captureTab.tap()
+
+        XCTAssertTrue(app.staticTexts["Start with a sky photo"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["capture-primary-action"].exists, "Empty state offers a prominent library picker")
+        XCTAssertTrue(app.buttons["capture-camera-action"].exists,
+                      "Camera remains available as a secondary capture path")
+        shot("capture-empty")
+    }
+
+    func testLearningPathOpensCaptureFromItsAction() {
+        launch(["-AtlasFixtureSignedIn", "-AtlasEquipment", "phone", "-AtlasFixtures"])
+        dismissPrompts()
+
+        app.tabBars.buttons["Learn"].tap()
+        let openCapture = app.buttons["Open Capture"].firstMatch
+        XCTAssertTrue(openCapture.waitForExistence(timeout: 10), "Moon observing task offers Capture")
+        openCapture.tap()
+
+        XCTAssertTrue(app.staticTexts["Start with a sky photo"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["capture-primary-action"].exists)
+        shot("capture-from-learning")
+    }
 }
