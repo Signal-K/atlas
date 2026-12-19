@@ -50,7 +50,7 @@ public enum SkyPhotoIdentifier {
     public static func identify(_ input: SkyPhotoIDInput) -> SkyPhotoIDResult {
         var visible: [IdentifiedSkyObject] = []
 
-        for body in [PlanetaryBody.sun, .moon, .mercury, .venus, .mars, .jupiter, .saturn] {
+        for body in [PlanetaryBody.sun, .moon, .mercury, .venus, .mars, .jupiter, .saturn, .uranus, .neptune] {
             let position = horizontal(for: body, at: input.date, latitude: input.latitude, longitude: input.longitude)
             guard position.altitudeDeg >= minAltitudeDeg else { continue }
             visible.append(IdentifiedSkyObject(
@@ -108,7 +108,7 @@ public enum SkyPhotoIdentifier {
             return Astro.horizontal(raHours: equatorial.raHours, decDeg: equatorial.decDeg, at: date, latitude: latitude, longitude: longitude)
         case .moon:
             return Astro.moonPosition(at: date, latitude: latitude, longitude: longitude)
-        case .mercury, .venus, .mars, .jupiter, .saturn:
+        case .mercury, .venus, .mars, .jupiter, .saturn, .uranus, .neptune:
             let (raHours, decDeg) = lowPrecisionPlanetEquatorial(body: body, date: date)
             return Astro.horizontal(raHours: raHours, decDeg: decDeg, at: date, latitude: latitude, longitude: longitude)
         }
@@ -130,7 +130,7 @@ public enum SkyPhotoIdentifier {
 }
 
 private enum PlanetaryBody: String {
-    case sun, moon, mercury, venus, mars, jupiter, saturn
+    case sun, moon, mercury, venus, mars, jupiter, saturn, uranus, neptune
 
     var displayName: String {
         switch self {
@@ -141,6 +141,8 @@ private enum PlanetaryBody: String {
         case .mars: return "Mars"
         case .jupiter: return "Jupiter"
         case .saturn: return "Saturn"
+        case .uranus: return "Uranus"
+        case .neptune: return "Neptune"
         }
     }
 }
@@ -171,6 +173,10 @@ private func lowPrecisionPlanetEquatorial(body: PlanetaryBody, date: Date) -> (r
             return OrbitalElements(N: 100.4542 + 2.76854E-5 * d, i: 1.3030 - 1.557E-7 * d, w: 273.8777 + 1.64505E-5 * d, a: 5.20256, e: 0.048498 + 4.469E-9 * d, M: 19.8950 + 0.0830853001 * d)
         case .saturn:
             return OrbitalElements(N: 113.6634 + 2.38980E-5 * d, i: 2.4886 - 1.081E-7 * d, w: 339.3939 + 2.97661E-5 * d, a: 9.55475, e: 0.055546 - 9.499E-9 * d, M: 316.9670 + 0.0334442282 * d)
+        case .uranus:
+            return OrbitalElements(N: 74.0005 + 1.3978E-5 * d, i: 0.7733 + 1.9E-8 * d, w: 96.6612 + 3.0565E-5 * d, a: 19.18171 - 1.55E-8 * d, e: 0.047318 + 7.45E-9 * d, M: 142.5905 + 0.011725806 * d)
+        case .neptune:
+            return OrbitalElements(N: 131.7806 + 3.0173E-5 * d, i: 1.7700 - 2.55E-7 * d, w: 272.8461 - 6.027E-6 * d, a: 30.05826 + 3.313E-8 * d, e: 0.008606 + 2.15E-9 * d, M: 260.2471 + 0.005995147 * d)
         case .sun, .moon:
             return OrbitalElements(N: 0, i: 0, w: 0, a: 0, e: 0, M: 0)
         }

@@ -1,6 +1,104 @@
 import AtlasCore
 import SwiftUI
 
+struct ObservingFeedSection: View {
+    let plan: TonightPlan
+    let forecast: ViewingForecast?
+    let equipment: Equipment
+    let interests: Set<String>
+    let shortlisted: Set<String>
+    let onOpen: (SkyEvent) -> Void
+    @State private var feed: ObservingFeed?
+    @State private var expanded = false
+
+    private var loadKey: String {
+        "\(equipment.rawValue)-\(plan.nightStart.timeIntervalSince1970)-\(plan.latitude)-\(plan.longitude)-\(forecast?.hours.count ?? 0)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHead(kicker: "What to observe", trailing: equipment.label)
+            if let feed {
+                if let first = feed.opportunities.first {
+                    opportunityCard(first)
+                    if expanded {
+                        ForEach(feed.opportunities.dropFirst()) { opportunity in opportunityCard(opportunity) }
+                    }
+                    if feed.opportunities.count > 1 {
+                        ExpandButton(title: expanded ? "Show fewer" : "Explore all \(feed.opportunities.count) tonight",
+                                     expanded: expanded, symbol: "sparkles") {
+                            withAnimation(.smooth(duration: 0.25)) { expanded.toggle() }
+                        }
+                    }
+                } else {
+                    MessageCard(symbol: "moon.stars", kicker: "Your local sky",
+                                title: feed.interval == nil ? "No dark window right now" : "No targets well placed",
+                                detail: feed.weather == .unavailable
+                                    ? "Forecast unavailable. Check the sky and try Explore the sky for more."
+                                    : "Try again later in the observing window or explore the full sky.")
+                }
+                Label(weatherText(feed), systemImage: feed.weather == .cloudy ? "cloud.fill" : "cloud")
+                    .font(.system(size: 13)).foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Cloud forecast: \(weatherText(feed))")
+            } else {
+                HStack(spacing: 10) {
+                    ProgressView().tint(Brand.flagship)
+                    Text("Finding a target in your local sky…").font(.system(size: 14)).foregroundStyle(Brand.muted)
+                }
+                .padding(15).frame(maxWidth: .infinity, alignment: .leading)
+                .brandCard(accent: Brand.flagship.opacity(0.45))
+            }
+        }
+        .task(id: loadKey) {
+            let plan = plan, forecast = forecast, equipment = equipment
+            let interests = interests, shortlisted = shortlisted
+            feed = await Task.detached(priority: .userInitiated) {
+                ObservingFeedEngine.build(now: Date(), latitude: plan.latitude, longitude: plan.longitude,
+                                          timeZone: plan.timeZone, equipment: equipment, forecast: forecast,
+                                          interests: interests, shortlisted: shortlisted)
+            }.value
+        }
+    }
+
+    private func opportunityCard(_ opportunity: ObservingOpportunity) -> some View {
+        Button { Haptics.tap(); onOpen(opportunity.event) } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(opportunity.event.title).font(.serif(21)).foregroundStyle(Brand.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Text(opportunity.observingClass == .bright ? "BRIGHT" : "DARK SKY")
+                        .font(.mono(10)).tracking(0.8).foregroundStyle(Brand.muted)
+                }
+                Text(opportunity.event.description).font(.system(size: 14)).foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                if let content = opportunity.event.content {
+                    Text(content).font(.system(size: 14)).foregroundStyle(Brand.ink.opacity(0.86))
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                }
+                Label("Open target details", systemImage: "arrow.up.right")
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Brand.flagship)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(15)
+            .brandCard(accent: opportunity.observingClass == .bright ? Brand.amber.opacity(0.55) : Brand.flagship.opacity(0.45))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(opportunity.event.title), best around \(opportunity.bestAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: plan.timeZone))), \(opportunity.direction), \(opportunity.gear). Open target details.")
+    }
+
+    private func weatherText(_ feed: ObservingFeed) -> String {
+        switch feed.weather {
+        case .clear: "Clear forecast, \(Int((feed.cloudCoverPct ?? 0).rounded()))% cloud"
+        case .partlyCloudy: "Partly cloudy, \(Int((feed.cloudCoverPct ?? 0).rounded()))% cloud"
+        case .cloudy: "Clouds likely, \(Int((feed.cloudCoverPct ?? 0).rounded()))% cloud"
+        case .unavailable: "Forecast unavailable; sky positions are on this device"
+        case .conflicting: "Forecast sources disagree; check outside"
+        }
+    }
+}
+
 extension Date {
     /// Clock time in the *place's* zone: tonight's times are for where you are, not where the phone is set.
     func clock(in zone: TimeZone) -> String { formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: zone)) }
@@ -382,22 +480,56 @@ struct EventRow: View {
     let onTap: () -> Void
 
     var body: some View {
-        let category = EventCategory.forKind(event.kind)
         Button(action: { Haptics.tap(); onTap() }) {
-            HStack(spacing: 12) {
-                IconTile(symbol: category?.symbol ?? "sparkles", size: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text((category?.label ?? "Sky event").uppercased()).font(.mono(12)).tracking(1).foregroundStyle(Brand.muted)
-                    Text(event.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Brand.ink).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 8)
-                Text(event.startsAt.clock(in: timeZone)).font(.mono(14)).foregroundStyle(Brand.ink)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Brand.muted.opacity(0.5))
+            ViewThatFits(in: .horizontal) {
+                compactRow
+                stackedRow(spacing: 8)
             }
-            .padding(.horizontal, 14).frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var compactRow: some View {
+        HStack(spacing: 12) {
+            IconTile(symbol: EventCategory.forKind(event.kind)?.symbol ?? "sparkles", size: 32)
+            titleContent
+            Spacer(minLength: 8)
+            Text(event.startsAt.clock(in: timeZone)).font(.mono(14)).foregroundStyle(Brand.ink)
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Brand.muted.opacity(0.5))
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 56)
+    }
+
+    private func stackedRow(spacing: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: spacing) {
+            IconTile(symbol: EventCategory.forKind(event.kind)?.symbol ?? "sparkles", size: 32)
+            VStack(alignment: .leading, spacing: 5) {
+                titleContent
+                HStack(spacing: 5) {
+                    Text(event.startsAt.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.abbreviated).month(.abbreviated).day()))
+                    Text("·")
+                    Text(event.startsAt.clock(in: timeZone))
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Brand.muted.opacity(0.6))
+                }
+                .font(.mono(12)).foregroundStyle(Brand.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var titleContent: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text((EventCategory.forKind(event.kind)?.label ?? "Sky event").uppercased())
+                .font(.mono(12)).tracking(1).foregroundStyle(Brand.muted).lineLimit(2)
+            Text(event.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Brand.ink)
+                .fixedSize(horizontal: false, vertical: true).lineLimit(3).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

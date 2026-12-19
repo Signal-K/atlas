@@ -188,9 +188,10 @@ struct TonightView: View {
         }
         SavedSkyTargetsSection(tonight: model, savedTargets: savedTargets, accountID: session.userID,
                                extended: showAllTargets || showAllUpcoming)
-        bestShotSection(plan)
-        if let equipment = settings.equipment, equipment != .phone {
-            DeepSkyTonightSection(plan: plan, equipment: equipment)
+        ObservingFeedSection(plan: plan, forecast: model.forecast, equipment: settings.equipment ?? .phone,
+                             interests: Set(settings.learningInterests.map(\.rawValue)),
+                             shortlisted: Set(savedTargets.ids(for: session.userID))) { event in
+            detail = .event(event)
         }
         comingSection(plan)
         Text("Weather by Open-Meteo. Sky positions computed on your device.").font(.system(size: 12)).foregroundStyle(Brand.muted).padding(.top, 28)
