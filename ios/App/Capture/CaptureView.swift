@@ -22,52 +22,16 @@ struct CaptureView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        AtlasPageHeader(title: "Capture", eyebrow: "YOUR OBSERVATION",
-                                        subtitle: "Save a sky photo with its time and place.")
-
-                        CapturePhotoCard(
-                            image: model.selectedImage,
-                            photosItem: $photosItem,
-                            selectionError: photoSelectionError,
-                            onCamera: openCamera,
-                            onRemove: model.selectedImage == nil ? nil : model.clearSelection
-                        )
-                        .accessibilityIdentifier("capture-photo-card")
-
-                        CaptureMetadataCard(
-                            exif: model.exif,
-                            manualDate: $model.manualDate,
-                            latitude: $model.manualLatitude,
-                            longitude: $model.manualLongitude,
-                            dynamicTypeSize: dynamicTypeSize,
-                            focusedField: $focusedField
-                        )
-                        .id("capture-location")
-
-                        CaptureIdentificationCard(
-                            result: model.photoIDResult,
-                            attachResult: $model.attachPhotoIDResult,
-                            identify: { identifyPhoto(using: proxy) },
-                            uploadError: model.uploadError
-                        )
-
-                        CaptureObservationCard(
-                            target: $model.targetName,
-                            note: $model.note,
-                            focusedField: $focusedField
-                        )
-                        .id("capture-note")
-
-                        CaptureUploadStatus(model: model)
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 4)
-                    .padding(.bottom, 20)
-                    .frame(maxWidth: 620)
-                    .frame(maxWidth: .infinity)
-                }
+                let cards = CaptureCardsStack(
+                    model: model,
+                    photosItem: $photosItem,
+                    selectionError: photoSelectionError,
+                    dynamicTypeSize: dynamicTypeSize,
+                    focusedField: $focusedField,
+                    onCamera: { openCamera() },
+                    identify: { identifyPhoto(using: proxy) }
+                )
+                ScrollView<CaptureCardsStack>(.vertical, content: { cards })
                 .scrollDismissesKeyboard(.interactively)
                 .background(Brand.bg.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -82,10 +46,10 @@ struct CaptureView: View {
                     )
                 }
                 .sheet(isPresented: $showCamera) {
-                    CameraImagePicker { image in
+                    CameraImagePicker(onPicked: { (image: UIImage) in
                         photoSelectionError = nil
                         model.ingestSelectedImage(image, originalData: image.jpegData(compressionQuality: 1))
-                    }
+                    })
                 }
                 .onChange(of: photosItem) { _, newValue in
                     guard let newValue else { return }

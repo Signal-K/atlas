@@ -7,6 +7,70 @@ enum CaptureField: Hashable {
     case latitude, longitude, target, note
 }
 
+/// Keeps the Capture screen's scroll content out of the parent navigation builder so SwiftUI
+/// resolves each card independently instead of inferring one large nested view expression.
+struct CaptureCardsStack: View {
+    @ObservedObject var model: CaptureViewModel
+    @Binding var photosItem: PhotosPickerItem?
+    let selectionError: String?
+    let dynamicTypeSize: DynamicTypeSize
+    var focusedField: FocusState<CaptureField?>.Binding
+    let onCamera: () -> Void
+    let identify: () -> Void
+
+    private var removePhoto: (() -> Void)? {
+        guard model.selectedImage != nil else { return nil }
+        return { model.clearSelection() }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            AtlasPageHeader(title: "Capture", eyebrow: "YOUR OBSERVATION",
+                            subtitle: "Save a sky photo with its time and place.")
+
+            CapturePhotoCard(
+                image: model.selectedImage,
+                photosItem: $photosItem,
+                selectionError: selectionError,
+                onCamera: onCamera,
+                onRemove: removePhoto
+            )
+            .accessibilityIdentifier("capture-photo-card")
+
+            CaptureMetadataCard(
+                exif: model.exif,
+                manualDate: $model.manualDate,
+                latitude: $model.manualLatitude,
+                longitude: $model.manualLongitude,
+                dynamicTypeSize: dynamicTypeSize,
+                focusedField: focusedField
+            )
+            .id("capture-location")
+
+            CaptureIdentificationCard(
+                result: model.photoIDResult,
+                attachResult: $model.attachPhotoIDResult,
+                identify: identify,
+                uploadError: model.uploadError
+            )
+
+            CaptureObservationCard(
+                target: $model.targetName,
+                note: $model.note,
+                focusedField: focusedField
+            )
+            .id("capture-note")
+
+            CaptureUploadStatus(model: model)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .padding(.bottom, 20)
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct CapturePhotoCard: View {
     let image: UIImage?
     @Binding var photosItem: PhotosPickerItem?
@@ -55,11 +119,11 @@ struct CapturePhotoCard: View {
 
             HStack(spacing: 10) {
                 if image != nil {
-                    PhotosPicker(selection: $photosItem, matching: .images, photoLibrary: .shared()) {
+                    PhotosPicker(selection: $photosItem, matching: .images, photoLibrary: .shared(), label: {
                         Label("Choose another", systemImage: "photo.on.rectangle")
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .contentShape(Rectangle())
-                    }
+                    })
                     .buttonStyle(.bordered)
                     .tint(Brand.violet)
                     .accessibilityLabel("Choose a different sky photo from your library")
@@ -376,12 +440,12 @@ struct CapturePrimaryActionBar: View {
                 .tint(Brand.violet)
                 .accessibilityIdentifier("capture-primary-action")
             } else if model.selectedImage == nil {
-                PhotosPicker(selection: $photosItem, matching: .images, photoLibrary: .shared()) {
+                PhotosPicker(selection: $photosItem, matching: .images, photoLibrary: .shared(), label: {
                     Label("Choose a sky photo", systemImage: "photo.on.rectangle.angled")
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .contentShape(Rectangle())
-                }
+                })
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.violet)
                 .accessibilityLabel("Choose a sky photo from your library")
