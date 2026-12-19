@@ -137,7 +137,7 @@ public enum ObservingFeedEngine {
                     : SkyPhotoIdentifier.namedBodyPosition(body, at: date, latitude: latitude, longitude: longitude)
                         ?? HorizontalPosition(altitudeDeg: -90, azimuthDeg: 0)
                 guard position.altitudeDeg >= 8 else { continue }
-                let cloud = cloudAt(forecast, date: date, window: interval, timeZone: timeZone) ?? 50
+                let cloud = cloudAt(forecast, date: date, window: interval) ?? 50
                 let moonBonus = body == "Moon" ? 24 + moonIllumination(date) * 18 : 0
                 let preference = interests.contains(body.lowercased()) || interests.contains(body == "Moon" ? "moon" : "planets") ? 10.0 : 0
                 let saved = shortlisted.contains(body.lowercased()) ? 18.0 : 0
