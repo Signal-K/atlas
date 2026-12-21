@@ -49,7 +49,8 @@ struct AtlasTabShell: View {
                 Label("Learn", systemImage: "book.closed.fill")
             }
 
-            SkyDictionaryView(tonight: tonight, savedTargets: savedTargets, accountID: session.userID)
+            SkyDictionaryView(tonight: tonight, savedTargets: savedTargets, accountID: session.userID,
+                             equipment: settings.equipment ?? .phone)
                 .tag(AtlasTab.dictionary)
                 .tabItem {
                     Label("Sky Guide", systemImage: "books.vertical")

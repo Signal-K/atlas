@@ -246,6 +246,7 @@ struct SkyDictionaryView: View {
     let tonight: TonightModel
     let savedTargets: SavedSkyTargetState
     let accountID: String?
+    let equipment: Equipment
 
     @State private var query = ""
     @State private var typeFilter: String?
@@ -309,6 +310,17 @@ struct SkyDictionaryView: View {
                             .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .accessibilityHint("Browse tonight’s observing targets")
+
+                    NavigationLink {
+                        FullSkyMapView(place: tonight.place, equipment: equipment)
+                    } label: {
+                        Label("Full Sky Map", systemImage: "globe.americas.fill")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(13)
+                            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .accessibilityIdentifier("dictionary-full-sky-map")
+                    .accessibilityHint("Open a sky chart with current positions and a full-sky view including objects below the horizon")
 
                     filterControls
 
