@@ -107,6 +107,12 @@ struct CheckInSheet: View {
             .padding(24)
         }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if noteFocused {
+                HStack { Spacer(); Button("Done") { noteFocused = false }.frame(minWidth: 64, minHeight: 44) }
+                    .padding(.horizontal, 16).background(.bar)
+            }
+        }
         .background(Brand.bg)
         .task { Analytics.capture(.checkInOpened, ["kind": event.kind]) }
     }

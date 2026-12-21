@@ -96,7 +96,7 @@ struct VerdictCard: View {
     private var headline: String {
         switch plan.rating {
         case .great: "Get outside tonight."
-        case .good: "A good night for photos."
+        case .good: "Good conditions tonight."
         case .maybe: "Worth a look, if the clouds break."
         case .poor: "Not a great night for it."
         case .skip: "Stay in tonight."
@@ -109,7 +109,9 @@ struct VerdictCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Kicker(text: "Tonight's sky", color: Brand.amber)
                     Text(headline).font(.serif(26)).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
-                    if let reason = plan.reasons.first { Text(reason).font(.system(size: 16)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true) }
+                    if let reason = plan.reasons.first, !reason.localizedCaseInsensitiveContains("clear skies expected") {
+                        Text(reason).font(.system(size: 16)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 0)
                 ZStack {

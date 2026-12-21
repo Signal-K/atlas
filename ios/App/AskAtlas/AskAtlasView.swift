@@ -30,6 +30,13 @@ struct AskAtlasView: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if composerFocused {
+                HStack { Spacer(); Button("Done") { composerFocused = false }.frame(minWidth: 64, minHeight: 44) }
+                    .padding(.horizontal, 16).background(.bar)
+            }
+        }
         .background(Brand.bg.ignoresSafeArea())
         .task { viewModel.activate(for: session.userID) }
         .onChange(of: session.userID) { _, id in

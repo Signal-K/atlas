@@ -7,6 +7,7 @@ struct ChallengesView: View {
     @StateObject private var model: ChallengesViewModel
     let router: NotificationRouter
     @State private var pickerItem: PhotosPickerItem?
+    @FocusState private var captionFocused: Bool
 
     init(session: SessionStore, router: NotificationRouter) {
         self.router = router
@@ -45,6 +46,13 @@ struct ChallengesView: View {
                 .padding(.bottom, 30)
             }
             .background(Brand.bg.ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if captionFocused {
+                    HStack { Spacer(); Button("Done") { captionFocused = false }.frame(minWidth: 64, minHeight: 44) }
+                        .padding(.horizontal, 16).background(.bar)
+                }
+            }
             .navigationTitle("Challenges")
             .onChange(of: pickerItem) { _, newItem in
                 guard let newItem else { return }
@@ -229,6 +237,7 @@ struct ChallengesView: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 14))
                     .accessibilityLabel("Challenge caption")
+                    .focused($captionFocused)
 
                 Button {
                     Task { await model.submitSelectedChallenge() }

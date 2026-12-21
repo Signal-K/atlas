@@ -25,6 +25,7 @@
 		3144DCD36030DC5B9FDC20C4 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354121B04A9E6C353257DB43 /* SettingsSheet.swift */; };
 		36429DC2690E505BBDA37BED /* AtlasTabShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E52F9A02595EB60E47FEF04 /* AtlasTabShell.swift */; };
 		374006DB72C8D7129148F74E /* FeedCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEFC391E4F3621CB77197A7C /* FeedCards.swift */; };
+		374006DB72C8D7129148F74F /* TonightTargetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEFC391E4F3621CB77197A7B /* TonightTargetsView.swift */; };
 		3B0DDC0C5CAB15BD1B6BA55F /* AtlasAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 903A7DCE4020817B84E0505D /* AtlasAppDelegate.swift */; };
 		3CBAB20C233DF084D9648FAA /* AlertScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B8B982EFB2BBE0C5A13C30F /* AlertScheduler.swift */; };
 		3D29141BAE8F76F6A4F46C5D /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A4DBECE11D2B62CFACF4F3 /* SkyView.swift */; };
@@ -120,6 +121,7 @@
 		A8A4DBECE11D2B62CFACF4F3 /* SkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyView.swift; sourceTree = "<group>"; };
 		B20915E09A07851B9F0E269F /* StoreKitProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitProvider.swift; sourceTree = "<group>"; };
 		BEFC391E4F3621CB77197A7C /* FeedCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedCards.swift; sourceTree = "<group>"; };
+		BEFC391E4F3621CB77197A7B /* TonightTargetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightTargetsView.swift; sourceTree = "<group>"; };
 		C027B6E78358EAFC30D06623 /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		C2523455AB1010EF59F30B81 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		C34375C0D63660B9D9394F5E /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
@@ -394,6 +396,7 @@
 			children = (
 				5CCE7E0DBEAEE5B220034014 /* EventSource.swift */,
 				BEFC391E4F3621CB77197A7C /* FeedCards.swift */,
+				BEFC391E4F3621CB77197A7B /* TonightTargetsView.swift */,
 				9CCECA1351BA55873C726AA0 /* StarsCard.swift */,
 				4B07182D4BD572A0C65C5776 /* TonightModel.swift */,
 				0F72BE09278808BCB3265909 /* TonightView.swift */,
@@ -549,6 +552,7 @@
 				0420A425086E9A3EEAAACD46 /* Config.swift in Sources */,
 				4B4C56092E9A7E57991A0249 /* EventSource.swift in Sources */,
 				374006DB72C8D7129148F74E /* FeedCards.swift in Sources */,
+				374006DB72C8D7129148F74F /* TonightTargetsView.swift in Sources */,
 				23C4CBE5BA6A383681A640ED /* FixtureSkyPass.swift in Sources */,
 				2179E4826E20D3B4E76CBEA9 /* Keychain.swift in Sources */,
 				3362EFD2AFC185354CEE8E78 /* LearningPathwaysView.swift in Sources */,

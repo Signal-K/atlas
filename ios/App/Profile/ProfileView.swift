@@ -9,6 +9,7 @@ struct ProfileView: View {
 
     @State private var viewModel: ProfileViewModel
     @State private var showEditProfile = false
+    @FocusState private var profileFieldFocused: Bool
     @State private var showSkyPass = false
     @State private var showNotificationSettings = false
     @State private var deleteConfirm = false
@@ -359,6 +360,7 @@ struct ProfileView: View {
                 .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Brand.line))
                 .accessibilityLabel("Display name")
+                .focused($profileFieldFocused)
 
             TextField("Handle", text: $editHandle)
                 .textInputAutocapitalization(.never)
@@ -369,6 +371,7 @@ struct ProfileView: View {
                 .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Brand.line))
                 .accessibilityLabel("Handle")
+                .focused($profileFieldFocused)
 
             PhotosPicker(selection: $avatarPickerItem, matching: .images) {
                 HStack {
@@ -422,6 +425,12 @@ struct ProfileView: View {
         }
         .padding(20)
         .background(Brand.bg)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if profileFieldFocused {
+                HStack { Spacer(); Button("Done") { profileFieldFocused = false }.frame(minWidth: 64, minHeight: 44) }
+                    .padding(.horizontal, 16).background(.bar)
+            }
+        }
     }
 
     private func performDelete() {

@@ -7,6 +7,9 @@ struct CaptureView: View {
     @StateObject private var model: CaptureViewModel
     @State private var photosItem: PhotosPickerItem?
     @State private var showCamera = false
+    @FocusState private var focusedField: CaptureField?
+
+    private enum CaptureField: Hashable { case latitude, longitude, target, note }
 
     init(session: SessionStore) {
         _model = StateObject(wrappedValue: CaptureViewModel(session: session))
@@ -31,6 +34,19 @@ struct CaptureView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Brand.bg.ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if focusedField != nil {
+                    HStack {
+                        Spacer()
+                        Button("Done") { focusedField = nil }
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(minWidth: 64, minHeight: 44)
+                            .accessibilityHint("Dismisses the keyboard")
+                    }
+                    .padding(.horizontal, 16).background(.bar)
+                }
+            }
             .sheet(isPresented: $showCamera) {
                 CameraImagePicker { image in
                     model.ingestSelectedImage(image, originalData: image.jpegData(compressionQuality: 1))
@@ -147,11 +163,13 @@ struct CaptureView: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 14))
                     .accessibilityLabel("Latitude")
+                    .focused($focusedField, equals: .latitude)
                 TextField("Longitude", text: $model.manualLongitude)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 14))
                     .accessibilityLabel("Longitude")
+                    .focused($focusedField, equals: .longitude)
             }
         }
         .padding(14)
@@ -210,11 +228,13 @@ struct CaptureView: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
                 .accessibilityLabel("Target name")
+                .focused($focusedField, equals: .target)
             TextField("Session note", text: $model.note, axis: .vertical)
                 .lineLimit(3...6)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
                 .accessibilityLabel("Session note")
+                .focused($focusedField, equals: .note)
         }
         .padding(14)
         .brandCard()

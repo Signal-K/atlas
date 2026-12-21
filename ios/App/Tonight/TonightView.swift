@@ -15,7 +15,6 @@ struct TonightView: View {
     let savedTargets: SavedSkyTargetState
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var drift = 0.0
     @State private var detail: DetailItem?
     @State private var showSettings = false
     @State private var showSkyPass = false
@@ -26,14 +25,15 @@ struct TonightView: View {
     @State private var showAllUpcoming = false
     @State private var showTimeline = false
     @State private var showMeteorShowers = false
+    @State private var showTonightTargets = false
 
     var body: some View {
+        NavigationStack {
         ZStack {
-            PaperBackdrop(drift: drift, warp: session.warp)
+            PaperBackdrop(drift: 0, warp: session.warp)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        offsetReader
                         header
                         if model.showingSavedData { savedSkyStatus }
                         if let plan = model.plan, model.phase == .ready { feed(plan) } else { Skeleton() }
@@ -42,7 +42,6 @@ struct TonightView: View {
                     .frame(maxWidth: 640).frame(maxWidth: .infinity)
                 }
                 .coordinateSpace(name: "feed")
-                .onPreferenceChange(OffsetKey.self) { drift = -$0 }
                 .refreshable { await reload() }
                 .onChange(of: model.phase) { _, phase in
                     let args = ProcessInfo.processInfo.arguments
@@ -105,6 +104,10 @@ struct TonightView: View {
                              userID: userID, store: checkIns) { checkInEvent = nil }
                     .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
             }
+        }
+        .navigationDestination(isPresented: $showTonightTargets) {
+            TonightTargetsView(plan: model.plan, timeZone: model.plan?.timeZone ?? .current)
+        }
         }
     }
 
@@ -182,13 +185,18 @@ struct TonightView: View {
     @ViewBuilder private func feed(_ plan: TonightPlan) -> some View {
         Color.clear.frame(height: 0).id("tonight")
         checkInSection(plan)
-        VStack(spacing: 12) {
-            VerdictCard(plan: plan, weatherProblem: model.weatherProblem).feedEntrance()
-            SkyEntryCard(equipment: settings.equipment ?? .phone, count: visibleCount(plan)) { Haptics.tap(); showSky = true }.feedEntrance()
-        }
+        VerdictCard(plan: plan, weatherProblem: model.weatherProblem).feedEntrance()
         SavedSkyTargetsSection(tonight: model, savedTargets: savedTargets, accountID: session.userID,
                                extended: showAllTargets || showAllUpcoming)
         bestShotSection(plan)
+        Button { showTonightTargets = true } label: {
+            Label("What to observe tonight", systemImage: "sparkles")
+                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Brand.ink)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 14)
+                .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens tonight’s observing targets with viewing details")
         if let equipment = settings.equipment, equipment != .phone {
             DeepSkyTonightSection(plan: plan, equipment: equipment)
         }
@@ -212,11 +220,6 @@ struct TonightView: View {
                 .padding(.bottom, 12)
             }
         }
-    }
-
-    private func visibleCount(_ plan: TonightPlan) -> Int {
-        SkyVisibility.visible(with: settings.equipment ?? .phone, at: max(Date(), plan.darkness.civilDusk ?? Date()),
-                              latitude: plan.latitude, longitude: plan.longitude, moonIlluminationPct: plan.moonIlluminationPct).count
     }
 
     @ViewBuilder private func bestShotSection(_ plan: TonightPlan) -> some View {
@@ -246,7 +249,7 @@ struct TonightView: View {
         let problem = model.eventsProblem
         let detailText: String = problem ?? (plan.rating == .skip
             ? "Clouds are the story tonight, so there are no targets worth the trip."
-            : "No marquee events are visible from here tonight. Explore your sky above for what you can see.")
+            : "No marquee events are visible from here tonight. Open Sky Guide to browse what is above the horizon.")
         if problem == nil {
             return AnyView(MessageCard(symbol: "camera.viewfinder", kicker: "Quiet night", title: "Nothing scheduled", detail: detailText).feedEntrance())
         }
@@ -302,11 +305,7 @@ struct TonightView: View {
         }
     }
 
-    // MARK: Scroll offset
-
-    private var offsetReader: some View {
-        GeometryReader { geo in Color.clear.preference(key: OffsetKey.self, value: geo.frame(in: .named("feed")).minY) }.frame(height: 0)
-    }
+    // MARK: Scroll position
 
     private func applyPendingRoute(_ proxy: ScrollViewProxy) {
         guard model.phase == .ready else { return }
@@ -333,11 +332,6 @@ struct TonightView: View {
     }
 }
 
-private struct OffsetKey: PreferenceKey {
-    static let defaultValue: Double = 0
-    static func reduce(value: inout Double, nextValue: () -> Double) { value = nextValue() }
-}
-
 /// Placeholder cards while the plan is computed.
 private struct Skeleton: View {
     @State private var on = false
@@ -353,32 +347,6 @@ private struct Skeleton: View {
         }
         .onAppear { on = true }
         .accessibilityElement(children: .ignore).accessibilityLabel("Reading the sky")
-    }
-}
-
-/// The way into the Sky page, worded for what you look with.
-private struct SkyEntryCard: View {
-    let equipment: Equipment
-    let count: Int
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 14) {
-                Image(systemName: equipment.symbol).font(.system(size: 24, weight: .medium)).foregroundStyle(Brand.violet)
-                    .frame(width: 52, height: 52).background(Brand.violetWash, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Explore your sky").font(.serif(22)).foregroundStyle(Brand.ink)
-                    Text("\(count) things to see with \(equipment == .phone ? "your phone" : equipment.label.lowercased())")
-                        .font(.system(size: 16)).foregroundStyle(Brand.muted).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.muted.opacity(0.6))
-            }
-            .padding(16).contentShape(Rectangle()).brandCard()
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityHint("Opens a live sky chart")
     }
 }
 
