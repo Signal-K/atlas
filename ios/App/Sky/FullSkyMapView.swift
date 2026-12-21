@@ -1,14 +1,17 @@
+import Foundation
 import AtlasCore
 import SwiftUI
 
-/// A location-aware catalogue chart. The default shows objects that meet the selected
-/// equipment limit and are above the horizon; Full sky adds the geometrically hidden half.
+/// A location-aware catalogue chart. Full sky is the default; observing recommendations
+/// remain filtered by the separate SkyVisibility service.
 struct FullSkyMapView: View {
     let place: Place?
     let equipment: Equipment
 
-    @State private var showingFullSky = false
+    @State private var showingFullSky = true
     @State private var selectedID: String?
+    @State private var centeredID: String?
+    @State private var searchText = ""
 
     private var timeZone: TimeZone { place?.timeZone ?? .current }
 
@@ -34,7 +37,11 @@ struct FullSkyMapView: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let date = context.date
             let points = mapPoints(at: date, place: place)
+            let filteredPoints = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? points : points.filter {
+                $0.name.localizedCaseInsensitiveContains(searchText) || $0.detail.localizedCaseInsensitiveContains(searchText)
+            }
             let selected = points.first { $0.id == selectedID }
+            let mapCenter = points.first { $0.id == centeredID }?.position ?? HorizontalPosition(altitudeDeg: 90, azimuthDeg: 0)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -44,30 +51,61 @@ struct FullSkyMapView: View {
                         .font(.subheadline).foregroundStyle(Brand.muted)
 
                     Picker("Sky view", selection: $showingFullSky) {
-                        Text("Visible now").tag(false)
                         Text("Full sky").tag(true)
+                        Text("Above horizon").tag(false)
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("full-sky-map-mode")
 
                     Text(showingFullSky
-                         ? "Above-horizon objects are bright. Dim objects are below the horizon and cannot be observed from this location now."
+                         ? "Full sky is shown by default. Objects below the horizon are dimmed over the shaded ground and remain searchable; they cannot be observed from here now."
                          : "Showing objects above the horizon that meet the \(equipment.label.lowercased()) limit. Clouds, light pollution and local obstructions can still affect visibility.")
                         .font(.caption).foregroundStyle(Brand.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("full-sky-map-explanation")
 
                     GeometryReader { geometry in
-                        SkyMapCanvas(points: points, selectedID: selectedID, showingFullSky: showingFullSky)
+                        SkyMapCanvas(points: filteredPoints, selectedID: selectedID, showingFullSky: showingFullSky, centerPosition: mapCenter)
                             .contentShape(Rectangle())
                             .gesture(SpatialTapGesture().onEnded { value in
-                                selectedID = nearestPoint(to: value.location, in: points, size: geometry.size)?.id
+                                if let hit = nearestPoint(to: value.location, in: filteredPoints, size: geometry.size, center: mapCenter) {
+                                    selectedID = hit.id
+                                    centeredID = hit.id
+                                }
                             })
                     }
                     .aspectRatio(1, contentMode: .fit)
                     .frame(maxWidth: 620)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(showingFullSky ? "Full-sky map with below-horizon objects dimmed" : "Map of objects above the horizon")
+
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted)
+                        TextField("Search sky objects", text: $searchText)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .accessibilityIdentifier("full-sky-map-search")
+                        if !searchText.isEmpty { Button("Clear") { searchText = "" }.font(.caption) }
+                    }
+                    .padding(11).background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+                    if !searchText.isEmpty {
+                        ForEach(filteredPoints.prefix(6)) { point in
+                            Button {
+                                selectedID = point.id
+                                centeredID = point.id
+                            } label: {
+                                HStack {
+                                    Text(point.name).foregroundStyle(Brand.ink)
+                                    Spacer()
+                                    Text("\(point.position.altitudeDeg >= 0 ? "Above" : "Below") horizon · \(String(format: "%+.1f°", point.position.altitudeDeg))")
+                                        .font(.caption).foregroundStyle(Brand.muted)
+                                }.padding(.vertical, 3)
+                            }.accessibilityIdentifier("full-sky-map-result-\(point.id)")
+                        }
+                    }
+                    if centeredID != nil {
+                        Button("Center on zenith") { centeredID = nil }
+                            .font(.caption.weight(.semibold)).foregroundStyle(Brand.violet)
+                    }
 
                     HStack(spacing: 14) {
                         legendDot(.white, label: "Above horizon")
@@ -121,10 +159,10 @@ struct FullSkyMapView: View {
         return (catalogPoints + [moon]).filter { showingFullSky || $0.equipmentVisible }
     }
 
-    private func nearestPoint(to location: CGPoint, in points: [SkyMapPoint], size: CGSize) -> SkyMapPoint? {
+    private func nearestPoint(to location: CGPoint, in points: [SkyMapPoint], size: CGSize, center: HorizontalPosition) -> SkyMapPoint? {
         let candidates = points.filter { showingFullSky || $0.position.altitudeDeg >= 0 }
         return candidates
-            .map { ($0, skyMapPoint($0.position, size: size, showingFullSky: showingFullSky).distance(to: location)) }
+            .map { ($0, skyMapPoint($0.position, size: size, center: center).distance(to: location)) }
             .filter { $0.1 <= 24 }
             .min { $0.1 < $1.1 }?.0
     }
@@ -135,10 +173,10 @@ struct FullSkyMapView: View {
             Text(point.detail.capitalized).font(.subheadline).foregroundStyle(Brand.muted)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 detailRow("clock", "Local time", date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: place.timeZone)))
-                detailRow("location.north.fill", "Position", "\(point.position.compass) · \(Int(point.position.altitudeDeg.rounded()))° altitude")
+                detailRow("location.north.fill", "Position", "\(point.position.compass) · \(String(format: "%+.1f°", point.position.altitudeDeg)) altitude")
                 detailRow("scope", "Azimuth", "\(Int(point.position.azimuthDeg.rounded()))° from north")
                 detailRow("sparkles", "Magnitude", point.magnitude.formatted(.number.precision(.fractionLength(1))))
-                detailRow("sun.horizon", "Horizon", point.position.altitudeDeg >= 0 ? "Above horizon" : "Below horizon")
+                detailRow("sun.horizon", "Horizon", point.position.altitudeDeg > 0 ? "Above horizon" : point.position.altitudeDeg < 0 ? "Below horizon" : "At horizon")
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -178,6 +216,7 @@ private struct SkyMapCanvas: View {
     let points: [SkyMapPoint]
     let selectedID: String?
     let showingFullSky: Bool
+    let centerPosition: HorizontalPosition
 
     var body: some View {
         Canvas { context, size in
@@ -185,24 +224,33 @@ private struct SkyMapCanvas: View {
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             let paper = Color(red: 0.95, green: 0.94, blue: 0.91)
 
-            func ring(_ altitude: Double, color: Color, width: CGFloat, dash: [CGFloat] = []) {
-                let ringRadius = mapRadius(altitude: altitude, radius: radius, showingFullSky: showingFullSky)
-                var path = Path()
-                path.addEllipse(in: CGRect(x: center.x - ringRadius, y: center.y - ringRadius,
-                                           width: ringRadius * 2, height: ringRadius * 2))
-                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, dash: dash))
+            var horizon = Path()
+            for index in 0...180 {
+                let azimuth = Double(index) * 2
+                let projected = skyMapPoint(HorizontalPosition(altitudeDeg: 0, azimuthDeg: azimuth), size: size, center: centerPosition)
+                if index == 0 { horizon.move(to: projected) } else { horizon.addLine(to: projected) }
             }
-
-            ring(0, color: paper.opacity(0.4), width: 1.5, dash: showingFullSky ? [5, 4] : [])
-            for altitude in showingFullSky ? [-60.0, -30, 30, 60] : [30.0, 60] {
-                ring(altitude, color: paper.opacity(0.12), width: 1)
+            horizon.closeSubpath()
+            if showingFullSky {
+                var ground = Path()
+                let centerAboveHorizon = centerPosition.altitudeDeg > 0
+                if centerAboveHorizon {
+                    ground.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+                    ground.addPath(horizon)
+                } else {
+                    ground.addPath(horizon)
+                }
+                if centerPosition.altitudeDeg != 0 {
+                    context.fill(ground, with: .color(Color(red: 0.28, green: 0.24, blue: 0.28).opacity(0.68)), style: FillStyle(eoFill: centerAboveHorizon))
+                }
             }
+            context.stroke(horizon, with: .color(paper.opacity(0.66)), style: StrokeStyle(lineWidth: 1.5, dash: showingFullSky ? [5, 4] : []))
             for (label, azimuth) in [("N", 0.0), ("E", 90.0), ("S", 180.0), ("W", 270.0)] {
                 let angle = azimuth * .pi / 180
-                let labelRadius = showingFullSky
-                    ? mapRadius(altitude: 0, radius: radius, showingFullSky: true) + 10
-                    : radius + 10
-                let point = CGPoint(x: center.x - sin(angle) * labelRadius, y: center.y - cos(angle) * labelRadius)
+                let horizonPoint = skyMapPoint(HorizontalPosition(altitudeDeg: 0, azimuthDeg: azimuth), size: size, center: centerPosition)
+                let vector = CGPoint(x: horizonPoint.x - center.x, y: horizonPoint.y - center.y)
+                let magnitude = max(hypot(vector.x, vector.y), 1)
+                let point = CGPoint(x: horizonPoint.x + vector.x / magnitude * 10, y: horizonPoint.y + vector.y / magnitude * 10)
                 context.draw(Text(label).font(.mono(13)).foregroundStyle(label == "N" ? Brand.flagship : paper.opacity(0.8)), at: point)
             }
             if showingFullSky {
@@ -213,7 +261,7 @@ private struct SkyMapCanvas: View {
             for point in points {
                 let belowHorizon = point.position.altitudeDeg < 0
                 guard showingFullSky || !belowHorizon else { continue }
-                let location = skyMapPoint(point.position, size: size, showingFullSky: showingFullSky)
+                let location = skyMapPoint(point.position, size: size, center: centerPosition)
                 let diameter: CGFloat = point.kind == .star
                     ? CGFloat(max(2, 7 - 1.2 * min(max(point.magnitude, -1.5), 4))) : 6
                 let tint: Color = belowHorizon
@@ -243,17 +291,11 @@ private struct SkyMapCanvas: View {
     }
 }
 
-private func mapRadius(altitude: Double, radius: CGFloat, showingFullSky: Bool) -> CGFloat {
-    let normalizedAltitude = showingFullSky ? (90 - altitude) / 180 : (90 - max(0, altitude)) / 90
-    return radius * normalizedAltitude
-}
-
-private func skyMapPoint(_ position: HorizontalPosition, size: CGSize, showingFullSky: Bool) -> CGPoint {
+private func skyMapPoint(_ position: HorizontalPosition, size: CGSize, center: HorizontalPosition) -> CGPoint {
     let radius = min(size.width, size.height) / 2 - 28
-    let center = CGPoint(x: size.width / 2, y: size.height / 2)
-    let radial = mapRadius(altitude: position.altitudeDeg, radius: radius, showingFullSky: showingFullSky)
-    let angle = position.azimuthDeg * .pi / 180
-    return CGPoint(x: center.x - sin(angle) * radial, y: center.y - cos(angle) * radial)
+    let mapCenter = CGPoint(x: size.width / 2, y: size.height / 2)
+    let projected = SkyMapProjection.point(position, centeredAt: center)
+    return CGPoint(x: mapCenter.x + projected.x * radius, y: mapCenter.y + projected.y * radius)
 }
 
 private extension CGPoint {

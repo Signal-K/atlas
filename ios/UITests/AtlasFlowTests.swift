@@ -191,7 +191,7 @@ final class AtlasFlowTests: XCTestCase {
     }
 
     func testDictionaryOpensFullSkyMap() {
-        launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasEquipment", "telescope"])
+        launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasEquipment", "telescope", "-AtlasFixtureSouthernHemisphere"])
         dismissPrompts()
         let guideTab = app.tabBars.buttons["Sky Guide"]
         XCTAssertTrue(guideTab.waitForExistence(timeout: 15))
@@ -200,11 +200,22 @@ final class AtlasFlowTests: XCTestCase {
         XCTAssertTrue(mapEntry.waitForExistence(timeout: 10))
         mapEntry.tap()
         XCTAssertTrue(app.staticTexts["Full Sky Map"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Visible now"].waitForExistence(timeout: 5))
-        shot("dictionary-full-sky-map-visible")
+        XCTAssertTrue(app.buttons["Full sky"].waitForExistence(timeout: 5), "Full sky is selected by default")
+        let search = app.textFields["full-sky-map-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Polaris\n")
+        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5), "A below-horizon northern target remains searchable from the southern fixture")
+        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Below horizon"))
+        result.tap()
+        let details = app.descendants(matching: .any)["full-sky-map-object-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        XCTAssertTrue(details.label.localizedCaseInsensitiveContains("Below horizon"))
+        shot("dictionary-full-sky-map-below-horizon")
+        app.buttons["Above horizon"].tap()
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch.exists, "Above-horizon filter excludes Polaris")
         app.buttons["Full sky"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "cannot be observed from this location now"))
-            .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch.waitForExistence(timeout: 5))
         shot("dictionary-full-sky-map-full")
     }
 
