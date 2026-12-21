@@ -22,25 +22,40 @@ struct TonightTargetsView: View {
         }
         .background(Brand.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { BackButton() } }
         .accessibilityIdentifier("tonight-targets-route")
     }
 
     private func targetCard(_ target: PhotoTarget) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .bottomLeading) {
-                RoundedRectangle(cornerRadius: 14).fill(Brand.night.gradient)
-                    .overlay(alignment: .topTrailing) {
-                        Image(systemName: icon(for: target.event.kind)).font(.system(size: 38, weight: .light))
-                            .foregroundStyle(Brand.moonlight.opacity(0.8)).padding(18)
+                if let rawURL = target.event.imageURL, let url = URL(string: rawURL), url.scheme == "https" {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            artworkFallback(for: target)
+                        }
                     }
+                } else {
+                    artworkFallback(for: target)
+                }
+                .frame(maxWidth: .infinity).frame(height: 132).clipped()
                 VStack(alignment: .leading, spacing: 4) {
                     Text(target.event.kind.replacingOccurrences(of: "_", with: " ").uppercased())
                         .font(.mono(10)).tracking(1).foregroundStyle(Brand.moonlight)
                     Text(target.event.title).font(.serif(23)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                 }.padding(14)
+                if let rawURL = target.event.imageURL, URL(string: rawURL)?.scheme == "https" {
+                    Text(target.event.imageCredit.map { "Illustrative image · \($0)" } ?? "Illustrative image")
+                        .font(.caption2).foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(.black.opacity(0.62), in: Capsule())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(7)
+                        .accessibilityLabel(target.event.imageCredit.map { "Illustrative image credit: \($0)" } ?? "Illustrative image")
+                }
             }
-            .frame(height: 132)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
             Text(target.viewingNote).font(.body).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 detailRow("clock", "Best time", target.bestTime.formatted(Date.FormatStyle(timeZone: timeZone).hour().minute()))
@@ -49,12 +64,21 @@ struct TonightTargetsView: View {
                 }
                 detailRow("binoculars.fill", "Equipment", equipmentText(target))
                 if target.event.endsAt > target.event.startsAt {
-                    detailRow("calendar", "Visible", "\(target.event.startsAt.formatted(Date.FormatStyle(timeZone: timeZone).dateTime.month(.abbreviated).day().hour().minute())) – \(target.event.endsAt.formatted(Date.FormatStyle(timeZone: timeZone).dateTime.hour().minute()))")
+                    detailRow("calendar", "Visible", "\(target.event.startsAt.formatted(Date.FormatStyle(timeZone: timeZone).month(.abbreviated).day().hour().minute())) – \(target.event.endsAt.formatted(Date.FormatStyle(timeZone: timeZone).hour().minute()))")
                 }
             }
         }
         .padding(14).brandCard()
         .accessibilityElement(children: .contain)
+    }
+
+    private func artworkFallback(for target: PhotoTarget) -> some View {
+        RoundedRectangle(cornerRadius: 14).fill(Brand.night.gradient)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: icon(for: target.event.kind)).font(.system(size: 38, weight: .light))
+                    .foregroundStyle(Brand.moonlight.opacity(0.8)).padding(18)
+            }
+            .accessibilityLabel("Illustration unavailable; \(target.event.title)")
     }
 
     private func detailRow(_ symbol: String, _ title: String, _ value: String) -> some View {
@@ -81,13 +105,5 @@ struct TonightTargetsView: View {
         case "deep_sky", "telescope_target": "scope"
         default: "star.fill"
         }
-    }
-}
-
-private struct BackButton: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        Button { dismiss() } label: { Label("Back", systemImage: "chevron.left") }
-            .accessibilityHint("Returns to the previous screen at the same position")
     }
 }

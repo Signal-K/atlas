@@ -8,6 +8,8 @@ public struct SkyEvent: Codable, Identifiable, Equatable, Sendable {
     public let title: String
     public let description: String
     public let content: String?
+    public let imageURL: String?
+    public let imageCredit: String?
     public let startsAt: Date
     public let endsAt: Date
     public let latitude: Double?
@@ -15,10 +17,11 @@ public struct SkyEvent: Codable, Identifiable, Equatable, Sendable {
 
     public init(
         id: String, kind: String, target: String = "", title: String, description: String = "",
-        content: String? = nil, startsAt: Date, endsAt: Date, latitude: Double? = nil, longitude: Double? = nil
+        content: String? = nil, imageURL: String? = nil, imageCredit: String? = nil,
+        startsAt: Date, endsAt: Date, latitude: Double? = nil, longitude: Double? = nil
     ) {
         self.id = id; self.kind = kind; self.target = target; self.title = title
-        self.description = description; self.content = content
+        self.description = description; self.content = content; self.imageURL = imageURL; self.imageCredit = imageCredit
         self.startsAt = startsAt; self.endsAt = endsAt
         self.latitude = latitude; self.longitude = longitude
     }
@@ -39,6 +42,8 @@ public struct SkyEvent: Codable, Identifiable, Equatable, Sendable {
             title: f["title"]?.stringValue ?? "",
             description: f["description"]?.stringValue ?? "",
             content: f["content"]?.stringValue,
+            imageURL: f["image_url"]?.stringValue,
+            imageCredit: f["image_credit"]?.stringValue,
             startsAt: starts, endsAt: ends,
             latitude: hasPlace ? lat : nil, longitude: hasPlace ? lon : nil
         )
