@@ -43,6 +43,7 @@
 		60A5DB7C32832ED688B3D2C6 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A98489EDB9F15DFACB8379 /* AuthService.swift */; };
 		67A107F9812EC5F50C6F3435 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC13ED13B0FEA304BCAB0B2 /* ProfileView.swift */; };
 		67F37539074E9F805DFC9D1A /* SkyPassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A73F941F4ABFFA1ABA23DD /* SkyPassView.swift */; };
+		D0F4C8183CC342E6B1748A01 /* FullSkyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F4C8183CC342E6B1748A02 /* FullSkyMapView.swift */; };
 		697A73B1374207E9F6D26CD2 /* StarsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCECA1351BA55873C726AA0 /* StarsCard.swift */; };
 		709D83EE5AEED2CEA44EF399 /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 501EC134D3EAAFC60EDBD33C /* CaptureView.swift */; };
 		A11CE001C0DE4A1180000001 /* CaptureComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE001C0DE4A1180000002 /* CaptureComponents.swift */; };
@@ -142,6 +143,7 @@
 		92AC97C7894A4E88D6D149D0 /* LearningPathwaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningPathwaysView.swift; sourceTree = "<group>"; };
 		A21B1043937A23336FAFB243 /* LearningProfileOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningProfileOnboardingView.swift; sourceTree = "<group>"; };
 		523A60DCDDF65D3D7970A659 /* SkyDictionaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyDictionaryView.swift; sourceTree = "<group>"; };
+		D0F4C8183CC342E6B1748A02 /* FullSkyMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSkyMapView.swift; sourceTree = "<group>"; };
 		B2B2B2B2B2B2B2B2B2B2B201 /* MeteorShowerGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeteorShowerGuide.swift; sourceTree = "<group>"; };
 		C3C3C3C3C3C3C3C3C3C3C301 /* meteor-showers-2026.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../src/data/meteor-showers-2026.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -171,6 +173,7 @@
 		115F5E9FA77AC751ADA0E473 /* Sky */ = {
 			isa = PBXGroup;
 			children = (
+				D0F4C8183CC342E6B1748A02 /* FullSkyMapView.swift */,
 				523A60DCDDF65D3D7970A659 /* SkyDictionaryView.swift */,
 				B2B2B2B2B2B2B2B2B2B2B201 /* MeteorShowerGuide.swift */,
 				436DB07C22BE09878B5BE1C9 /* MotionService.swift */,
@@ -570,6 +573,7 @@
 				81411E06F366FB60CB826304 /* SessionStore.swift in Sources */,
 				3144DCD36030DC5B9FDC20C4 /* SettingsSheet.swift in Sources */,
 				FFAE9EF98ED1FFD2D06DDDFB /* SkyDictionaryView.swift in Sources */,
+				D0F4C8183CC342E6B1748A01 /* FullSkyMapView.swift in Sources */,
 				A1A1A1A1A1A1A1A1A1A1A101 /* MeteorShowerGuide.swift in Sources */,
 				67F37539074E9F805DFC9D1A /* SkyPassView.swift in Sources */,
 				3D29141BAE8F76F6A4F46C5D /* SkyView.swift in Sources */,

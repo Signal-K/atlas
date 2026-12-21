@@ -190,6 +190,24 @@ final class AtlasFlowTests: XCTestCase {
         shot("sky-map")
     }
 
+    func testDictionaryOpensFullSkyMap() {
+        launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasEquipment", "telescope"])
+        dismissPrompts()
+        let guideTab = app.tabBars.buttons["Sky Guide"]
+        XCTAssertTrue(guideTab.waitForExistence(timeout: 15))
+        guideTab.tap()
+        let mapEntry = app.buttons["dictionary-full-sky-map"]
+        XCTAssertTrue(mapEntry.waitForExistence(timeout: 10))
+        mapEntry.tap()
+        XCTAssertTrue(app.staticTexts["Full Sky Map"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Visible now"].waitForExistence(timeout: 5))
+        shot("dictionary-full-sky-map-visible")
+        app.buttons["Full sky"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "cannot be observed from this location now"))
+            .firstMatch.waitForExistence(timeout: 5))
+        shot("dictionary-full-sky-map-full")
+    }
+
     func testSkyPassSheetShowsTiersWithoutPolar() {
         launch(["-AtlasFixtureSignedIn", "-AtlasFixtureStore", "-AtlasOpenSkyPass", "-AtlasEquipment", "phone"])
         dismissPrompts()

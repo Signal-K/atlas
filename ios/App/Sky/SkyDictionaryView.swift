@@ -1,6 +1,7 @@
 import AtlasCore
 import Observation
 import SwiftUI
+import UIKit
 
 private enum DictionaryObjectDescriptions {
     static let byID: [String: String] = [
@@ -245,6 +246,7 @@ struct SkyDictionaryView: View {
     let tonight: TonightModel
     let savedTargets: SavedSkyTargetState
     let accountID: String?
+    let equipment: Equipment
 
     @State private var query = ""
     @State private var typeFilter: String?
@@ -299,6 +301,27 @@ struct SkyDictionaryView: View {
                     }
                     .accessibilityIdentifier("library-meteor-showers")
 
+                    NavigationLink {
+                        TonightTargetsView(plan: tonight.plan, timeZone: tonight.plan?.timeZone ?? .current)
+                    } label: {
+                        Label("Explore your sky", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(13)
+                            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .accessibilityHint("Browse tonight’s observing targets")
+
+                    NavigationLink {
+                        FullSkyMapView(place: tonight.place, equipment: equipment)
+                    } label: {
+                        Label("Full Sky Map", systemImage: "globe.americas.fill")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(13)
+                            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .accessibilityIdentifier("dictionary-full-sky-map")
+                    .accessibilityHint("Open a sky chart with current positions and a full-sky view including objects below the horizon")
+
                     filterControls
 
                     if tonight.place?.isFallback == true {
@@ -352,6 +375,12 @@ struct SkyDictionaryView: View {
             .background(Brand.bg.ignoresSafeArea())
             .searchable(text: $query, prompt: "Search names, aliases, types, constellations")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { dismissSearchKeyboard() }
+                }
+            }
             .onAppear { Analytics.capture(.dictionaryOpened, ["catalog_count": DictionaryObject.catalog.count]) }
             .onChange(of: typeFilter) { _, value in trackFilter("type", value: value ?? "all") }
             .onChange(of: constellationFilter) { _, value in trackFilter("constellation", value: value ?? "all") }
@@ -462,6 +491,10 @@ struct SkyDictionaryView: View {
 
     private func trackObjectOpened(_ object: DictionaryObject) {
         Analytics.capture(.dictionaryObjectOpened, ["type": object.kind, "minimum_equipment": object.minimumEquipment.rawValue])
+    }
+
+    private func dismissSearchKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
