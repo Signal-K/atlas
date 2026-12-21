@@ -28,16 +28,17 @@ struct TonightTargetsView: View {
     private func targetCard(_ target: PhotoTarget) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .bottomLeading) {
-                if let rawURL = target.event.imageURL, let url = URL(string: rawURL), url.scheme == "https" {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
+                Group {
+                    if let rawURL = target.event.imageURL, let url = URL(string: rawURL), url.scheme == "https" {
+                        AsyncImage(url: url) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                artworkFallback(for: target)
+                            }
                         } else {
                             artworkFallback(for: target)
                         }
-                    }
-                } else {
-                    artworkFallback(for: target)
                 }
                 .frame(maxWidth: .infinity).frame(height: 132).clipped()
                 VStack(alignment: .leading, spacing: 4) {
@@ -60,7 +61,7 @@ struct TonightTargetsView: View {
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 detailRow("clock", "Best time", target.bestTime.formatted(Date.FormatStyle(timeZone: timeZone).hour().minute()))
                 if let direction = target.direction {
-                    detailRow("location.north.fill", "Direction", "\(direction.compassLabel) · \(Int(direction.altitudeDeg.rounded()))° high")
+                    detailRow("location.north.fill", "Direction", "\(direction.compass) · \(Int(direction.altitudeDeg.rounded()))° high")
                 }
                 detailRow("binoculars.fill", "Equipment", equipmentText(target))
                 if target.event.endsAt > target.event.startsAt {
