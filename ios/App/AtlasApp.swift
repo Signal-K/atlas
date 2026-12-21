@@ -58,6 +58,13 @@ struct AtlasApp: App {
 /// Fixture runs still need a place; use the listed city in the device's own time zone (not a hard-coded one).
 @MainActor private struct FixtureLocation: LocationSource {
     func current() async -> Place {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-AtlasFixtureSouthernHemisphere") {
+            return Place(latitude: -31.9523, longitude: 115.8613, name: "Perth", timeZone: TimeZone(identifier: "Australia/Perth")!, isFallback: false)
+        }
+        if arguments.contains("-AtlasFixtureNorthernHemisphere") {
+            return Place(latitude: 37.7749, longitude: -122.4194, name: "San Francisco", timeZone: TimeZone(identifier: "America/Los_Angeles")!, isFallback: false)
+        }
         let p = Place.fallback()
         return Place(latitude: p.latitude, longitude: p.longitude, name: p.name, timeZone: p.timeZone, isFallback: false)
     }
