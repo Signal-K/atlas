@@ -28,18 +28,7 @@ struct TonightTargetsView: View {
     private func targetCard(_ target: PhotoTarget) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .bottomLeading) {
-                Group {
-                    if let rawURL = target.event.imageURL, let url = URL(string: rawURL), url.scheme == "https" {
-                        AsyncImage(url: url) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
-                                artworkFallback(for: target)
-                            }
-                        } else {
-                            artworkFallback(for: target)
-                        }
-                }
+                targetArtwork(for: target)
                 .frame(maxWidth: .infinity).frame(height: 132).clipped()
                 VStack(alignment: .leading, spacing: 4) {
                     Text(target.event.kind.replacingOccurrences(of: "_", with: " ").uppercased())
@@ -80,6 +69,25 @@ struct TonightTargetsView: View {
                     .foregroundStyle(Brand.moonlight.opacity(0.8)).padding(18)
             }
             .accessibilityLabel("Illustration unavailable; \(target.event.title)")
+    }
+
+    @ViewBuilder
+    private func targetArtwork(for target: PhotoTarget) -> some View {
+        if let rawURL = target.event.imageURL, let url = URL(string: rawURL), url.scheme == "https" {
+            remoteArtwork(url: url, target: target)
+        } else {
+            artworkFallback(for: target)
+        }
+    }
+
+    private func remoteArtwork(url: URL, target: PhotoTarget) -> some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                artworkFallback(for: target)
+            }
+        }
     }
 
     private func detailRow(_ symbol: String, _ title: String, _ value: String) -> some View {
