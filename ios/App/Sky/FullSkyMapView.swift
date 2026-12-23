@@ -7,11 +7,13 @@ import SwiftUI
 struct FullSkyMapView: View {
     let place: Place?
     let equipment: Equipment
+    var onSaveTarget: ((String) -> Void)? = nil
 
     @State private var showingFullSky = true
     @State private var selectedID: String?
     @State private var centeredID: String?
     @State private var searchText = ""
+    @State private var planMessage: String?
 
     private var timeZone: TimeZone { place?.timeZone ?? .current }
 
@@ -156,7 +158,7 @@ struct FullSkyMapView: View {
         let moon = SkyMapPoint(id: "moon", name: "Moon", kind: .deepSky, detail: "Natural satellite",
                                magnitude: -12.6, position: moonPosition,
                                equipmentVisible: moonPosition.altitudeDeg >= 5)
-        return (catalogPoints + [moon]).filter { showingFullSky || $0.equipmentVisible }
+        return (catalogPoints + [moon]).filter { showingFullSky || ($0.position.altitudeDeg >= 0 && $0.equipmentVisible) }
     }
 
     private func nearestPoint(to location: CGPoint, in points: [SkyMapPoint], size: CGSize, center: HorizontalPosition) -> SkyMapPoint? {
@@ -177,6 +179,25 @@ struct FullSkyMapView: View {
                 detailRow("scope", "Azimuth", "\(Int(point.position.azimuthDeg.rounded()))° from north")
                 detailRow("sparkles", "Magnitude", point.magnitude.formatted(.number.precision(.fractionLength(1))))
                 detailRow("sun.horizon", "Horizon", point.position.altitudeDeg > 0 ? "Above horizon" : point.position.altitudeDeg < 0 ? "Below horizon" : "At horizon")
+            }
+            if point.position.altitudeDeg < 0 {
+                Label("Below the horizon here now. Browse this target, then choose a later time when it rises.", systemImage: "moon.zzz")
+                    .font(.caption).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            if let onSaveTarget {
+                Button("Save target for Tonight") {
+                    onSaveTarget(point.id)
+                    planMessage = point.position.altitudeDeg < 0
+                        ? "Saved target. It is below the horizon here now; open its Tonight details to check for a future observing window."
+                        : "Saved target. Open its Tonight details to check darkness and local conditions."
+                }
+                    .font(.system(size: 14, weight: .semibold)).tint(Brand.violet)
+                    .accessibilityIdentifier("sky-map-save-target")
+                if let planMessage {
+                    Text(planMessage).font(.caption).foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("sky-map-plan-message")
+                }
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
