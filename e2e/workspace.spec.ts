@@ -80,9 +80,20 @@ test('journal saves a real local entry and the layout works on mobile', async ({
 test('sidebar has only the requested destinations and skills and history use journal evidence', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const navigation = page.getByRole('navigation', { name: 'Primary' })
-  await expect(navigation.getByRole('link')).toHaveCount(5)
-  for (const name of ['Feed', 'Journal', 'Skills tree', 'Settings']) {
-    await expect(navigation.getByRole('link', { name, exact: true })).toBeVisible()
+  const destinations = [
+    ['Atlas home', '/app/hub'],
+    ['Feed', '/app/hub'],
+    ['Dictionary', '/app/dictionary'],
+    ['Meteor showers', '/app/showers'],
+    ['Journal', '/app/journal'],
+    ['Skills tree', '/app/skills'],
+    ['Settings', '/app/settings'],
+  ] as const
+  await expect(navigation.getByRole('link')).toHaveCount(destinations.length)
+  for (const [name, href] of destinations) {
+    const link = navigation.getByRole('link', { name, exact: true })
+    await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute('href', href)
   }
   await expect(page.locator('.save-checkbox, input[type="checkbox"]')).toHaveCount(0)
   await navigation.getByRole('link', { name: 'Skills tree' }).click()
