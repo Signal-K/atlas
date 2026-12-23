@@ -207,16 +207,24 @@ final class AtlasFlowTests: XCTestCase {
         let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 5), "A below-horizon northern target remains searchable from the southern fixture")
         XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Below horizon"))
+        let targetID = String(result.identifier.dropFirst("full-sky-map-result-".count))
         result.tap()
         let details = app.descendants(matching: .any)["full-sky-map-object-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         XCTAssertTrue(details.label.localizedCaseInsensitiveContains("Below horizon"))
+        let saveTarget = app.buttons["sky-map-save-target"]
+        XCTAssertTrue(saveTarget.waitForExistence(timeout: 5), "A below-horizon target can be saved for later review")
+        saveTarget.tap()
+        XCTAssertTrue(app.staticTexts["Saved target. It is below the horizon here now; open its Tonight details to check for a future observing window."].waitForExistence(timeout: 5))
         shot("dictionary-full-sky-map-below-horizon")
         app.buttons["Above horizon"].tap()
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch.exists, "Above-horizon filter excludes Polaris")
         app.buttons["Full sky"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Polaris")).firstMatch.waitForExistence(timeout: 5))
         shot("dictionary-full-sky-map-full")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["Tonight"].tap()
+        XCTAssertTrue(app.buttons["tonight-saved-target-star-\(targetID)"].waitForExistence(timeout: 10), "Saved map target appears in the existing Tonight target flow")
     }
 
     func testSkyPassSheetShowsTiersWithoutPolar() {

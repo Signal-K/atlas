@@ -312,7 +312,10 @@ struct SkyDictionaryView: View {
                     .accessibilityHint("Browse tonight’s observing targets")
 
                     NavigationLink {
-                        FullSkyMapView(place: tonight.place, equipment: equipment)
+                        FullSkyMapView(place: tonight.place, equipment: equipment) { id in
+                            let savedID = Catalog.stars.contains(where: { $0.id == id }) ? "star-\(id)" : id
+                            savedTargets.setSaved(true, id: savedID, accountID: accountID)
+                        }
                     } label: {
                         Label("Full Sky Map", systemImage: "globe.americas.fill")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
