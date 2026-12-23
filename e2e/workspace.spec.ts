@@ -231,6 +231,19 @@ test('education checks understanding and preserves lesson progress', async ({ pa
   await expect(page.getByRole('region', { name: 'Learn the sky' })).toContainText('1 of 3 short lessons completed')
 })
 
+test('personalized trip step opens the existing location-aware planner', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { db } = await import('/src/lib/db.ts')
+    await db.purposeChips.put({ userId: 'e2e-user', choices: ['Planning sessions with my telescope'], savedAt: new Date().toISOString() })
+  })
+  await navigatePrimary(page, 'Skills tree')
+  await expect(page.getByRole('heading', { name: 'Plan a viewing trip', exact: true })).toBeVisible()
+  const planner = page.getByRole('region', { name: 'Dark-sky trip suggestions' })
+  await expect(planner).toBeVisible()
+  await expect(planner).toContainText('than London')
+  await expect(planner.getByRole('button', { name: 'Unlock with Sky Pass' })).toBeVisible()
+})
+
 test('lesson completion and equipment preference hydrate on a second device', async ({ page, browser }) => {
   const records: Array<Record<string, unknown>> = []
   async function stateRoute(route: import('@playwright/test').Route) {

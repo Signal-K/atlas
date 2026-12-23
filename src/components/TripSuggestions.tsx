@@ -68,7 +68,7 @@ export function TripSuggestions({ city, entitled, onUpgrade }: TripSuggestionsPr
 
   return <section className="trip-suggestions" aria-label="Dark-sky trip suggestions" data-component="trip-suggestions">
     <div className="briefing-heading"><h2>Plan a darker-sky night</h2><small>Sky Pass</small></div>
-    {!entitled ? <><p>Find nearby places with darker skies and plan a night around your location.</p><button type="button" className="quiet-button" onClick={onUpgrade}>Unlock with Sky Pass</button></> : <>
+    {!entitled ? <><p>Find nearby places with darker skies than {city.name} and plan a night around your location.</p><button type="button" className="quiet-button" onClick={onUpgrade}>Unlock with Sky Pass</button></> : <>
       <p>Suggestions use a curated list of dark-sky places, ranked by estimated improvement over {city.name} and then by straight-line proximity.</p>
       <p className="data-note">Your current sky is estimated as {currentSky.skyQualityLabel.toLowerCase()} ({currentSky.confidence === 'curated-site' ? 'near a listed dark-sky site' : 'based on distance from a city'}). Distances are straight-line estimates, not driving routes or travel times.</p>
       {suggestions.length ? <div className="trip-suggestion-list">{suggestions.map(site => <button type="button" key={site.id} className={`trip-suggestion${site.id === selected?.id ? ' is-selected' : ''}`} aria-pressed={site.id === selected?.id} onClick={() => { setSelectedId(site.id); trackEvent('Dark-sky trip suggestion selected', { site_id: site.id, sky_quality: site.bortleClass }) }}>

@@ -29,6 +29,17 @@ test('survey chips choose the third step', () => {
   assert.equal(buildTrainingPath({ ...base, purposeChips: ['Learning the sky as a beginner'] })[2].criterion.type, 'tour')
 })
 
+test('a saved trip in the existing planner completes the personalized trip step', () => {
+  const templates = buildTrainingPath({ ...base, purposeChips: ['Planning sessions with my telescope'] })
+  const pending = evaluateTrainingPath(templates, { observations: [], tripPlan: null })
+  const planned = evaluateTrainingPath(templates, {
+    observations: [],
+    tripPlan: { id: 'trip', startDate: '2026-12-24', endDate: '2026-12-25', legs: [], equipment: [], interests: [], guides: {} },
+  })
+  assert.equal(pending[2].done, false)
+  assert.equal(planned[2].done, true)
+})
+
 test('experienced observers get a different first step than beginners', () => {
   assert.notEqual(buildTrainingPath(base)[0].id, buildTrainingPath({ ...base, experienceLevel: 'expert' })[0].id)
 })
