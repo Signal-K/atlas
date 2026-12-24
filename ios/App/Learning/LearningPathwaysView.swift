@@ -193,6 +193,8 @@ struct LearningPathwaysView: View {
                         subtitle: "Built around your interests, your \((settings.equipment ?? .phone).label.lowercased()), and the nights that look clearest."
                     )
 
+                    ChristmasChallengeCard(session: session).id(session.userID)
+
                     if isLoading {
                         ProgressView("Reading this week’s forecast…").frame(maxWidth: .infinity, minHeight: 100)
                     } else {
@@ -272,5 +274,98 @@ private struct LearningTaskCard: View {
             .font(.system(size: 13, weight: .medium)).foregroundStyle(Brand.muted)
         }
         .padding(15).brandCard(accent: isDone ? Brand.green.opacity(0.65) : Brand.violet.opacity(0.4))
+    }
+}
+
+private struct ChristmasChallengeState: Decodable {
+    struct Activity: Decodable, Identifiable { let id: String; let title: String; let detail: String }
+    let start: String
+    let end: String
+    let now: String
+    let tasks: [Activity]
+    let completed: [String]
+    let candidate: Bool
+    let grantExpiresAt: String?
+
+    var isOpen: Bool { now >= start && now < end }
+    var dates: String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let first = parser.date(from: start), let last = parser.date(from: end) else { return "25 December – 1 January (UTC)" }
+        return "\(first.formatted(date: .abbreviated, time: .shortened)) – \(last.formatted(date: .abbreviated, time: .shortened))"
+    }
+}
+
+private struct ChristmasChallengeCard: View {
+    let session: SessionStore
+    @State private var progress: ChristmasChallengeState?
+    @State private var selected: String?
+    @State private var note = ""
+    @State private var confirmed = false
+    @State private var busy = false
+    @State private var error: String?
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Seven Christmas skies").font(.serif(23)).foregroundStyle(Brand.ink)
+            Text("Seven activities, any order. Wait for clear skies rather than guessing. Progress is saved to your Atlas account.")
+                .font(.system(size: 14)).foregroundStyle(Brand.muted)
+            if let progress {
+                Text("\(progress.completed.count)/7 complete · \(progress.dates)").font(.system(size: 13)).foregroundStyle(Brand.muted)
+                if progress.candidate {
+                    Text(progress.grantExpiresAt == nil ? "First finisher recorded; reward fulfillment is pending review." : "Your complimentary SkyPass week is active.").font(.system(size: 14)).foregroundStyle(Brand.ink)
+                }
+                ForEach(progress.tasks) { activity in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(activity.title, systemImage: progress.completed.contains(activity.id) ? "checkmark.circle.fill" : "circle").foregroundStyle(Brand.ink)
+                        Text(activity.detail).font(.system(size: 14)).foregroundStyle(Brand.muted)
+                        if progress.isOpen && !progress.completed.contains(activity.id) {
+                            Button("Record activity") { selected = activity.id; note = ""; confirmed = false }
+                                .disabled(busy).tint(Brand.violet)
+                        }
+                        if selected == activity.id {
+                            TextField("What did you actually observe or save?", text: $note, axis: .vertical)
+                                .textFieldStyle(.roundedBorder).lineLimit(2...5)
+                            Toggle("I actually completed this activity.", isOn: $confirmed).font(.system(size: 13))
+                            Button("Save to challenge journal") {
+                                Task { await request(task: activity.id) }
+                            }.disabled(busy || !confirmed || note.trimmingCharacters(in: .whitespacesAndNewlines).count < 10 || note.count > 1000)
+                        }
+                    }
+                    Divider()
+                }
+                if !progress.isOpen { Text("Activities can only be recorded during the challenge window.").font(.footnote) }
+            }
+            if let error { Text(error).font(.footnote).foregroundStyle(Brand.muted) }
+            if session.userID == nil { Text("Sign in to join the challenge.").font(.footnote) }
+            if busy { ProgressView() }
+        }
+        .padding(15).brandCard(accent: Brand.violet.opacity(0.4))
+        .task(id: session.userID) { await request() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await request() } } }
+    }
+
+    @MainActor private func request(task: String = "") async {
+        guard !busy, let token = session.bearerToken, let user = session.userID else { return }
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            var req = URLRequest(url: Config.pocketBaseURL.appending(path: "challenge/christmas-2026-seven"))
+            req.httpMethod = "POST"
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: ["task": task, "note": note, "attested": confirmed])
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard session.userID == user else { return }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                error = "Couldn’t load or save challenge progress. Try again online."; return
+            }
+            progress = try JSONDecoder().decode(ChristmasChallengeState.self, from: data)
+            if !task.isEmpty { selected = nil; note = ""; confirmed = false; await session.refreshChristmasGrant() }
+        } catch {
+            if session.userID == user { self.error = "Couldn’t reach Atlas. Try again online." }
+        }
     }
 }

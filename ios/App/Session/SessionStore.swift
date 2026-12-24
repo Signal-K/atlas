@@ -36,7 +36,39 @@ final class SessionStore {
 
     /// The Atlas account id (PocketBase `users` id); nil for guests.
     private(set) var userID: String?
-    private(set) var isEntitled = false
+    private(set) var paidEntitled = false
+    private var christmasExpiry: Date?
+    private var christmasExpiryTask: Task<Void, Never>?
+    var isEntitled: Bool {
+        paidEntitled || (christmasExpiry.map { $0 > Date() } ?? false)
+    }
+
+    /// Temporary access is held only in memory and never stored as paid status.
+    /// A foreground or signed-in refresh obtains the independent server expiry.
+    func refreshChristmasGrant() async {
+        guard let account = userID, let token = bearerToken else { return }
+        do {
+            var request = URLRequest(url: Config.pocketBaseURL.appending(path: "entitlement/christmas"))
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard userID == account, bearerToken == token,
+                  (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            struct Reply: Decodable { let expiresAt: String? }
+            let reply = try JSONDecoder().decode(Reply.self, from: data)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            let expiry = reply.expiresAt.flatMap { formatter.date(from: $0) }
+            christmasExpiryTask?.cancel()
+            christmasExpiry = expiry.flatMap { $0 > Date() ? $0 : nil }
+            if let expiry = christmasExpiry {
+                christmasExpiryTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow)))
+                    guard !Task.isCancelled else { return }
+                    self?.christmasExpiry = nil
+                }
+            }
+        } catch { /* Do not extend an existing server-verified expiry. */ }
+    }
 
     init(service: AuthService) { self.service = service }
 
@@ -59,7 +91,7 @@ final class SessionStore {
         let cachedEmail = Keychain.read(emailKey) ?? ""
         // Offline launches keep what the account last said, so a paid user isn't locked out on a plane.
         userID = Keychain.read(userKey)
-        isEntitled = userID != nil && Keychain.read(entitledKey) == "1"
+        paidEntitled = userID != nil && Keychain.read(entitledKey) == "1"
         entitlementCheckedAt = Keychain.read(entitlementCheckedKey).flatMap { Double($0) }
         service.useToken(token)
         state = .signedIn(email: cachedEmail)
@@ -96,7 +128,9 @@ final class SessionStore {
         clearStored()
         service.useToken(nil)
         userID = nil
-        isEntitled = false
+        paidEntitled = false
+        christmasExpiryTask?.cancel()
+        christmasExpiry = nil
         entitlementCheckedAt = nil
         state = .signedOut
     }
@@ -124,7 +158,7 @@ final class SessionStore {
         Keychain.write(id.userID, for: userKey)
         Keychain.write(id.entitled ? "1" : "0", for: entitledKey)
         userID = id.userID
-        isEntitled = id.entitled
+        paidEntitled = id.entitled
         recordEntitlementCheck()
     }
 
@@ -144,7 +178,7 @@ extension SessionStore: SkyPassAccount {
     var bearerToken: String? { Keychain.read(tokenKey) }
 
     func markEntitled() {
-        isEntitled = true
+        paidEntitled = true
         Keychain.write("1", for: entitledKey)
         recordEntitlementCheck()
     }

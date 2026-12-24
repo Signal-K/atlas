@@ -70,6 +70,7 @@ struct AtlasTabShell: View {
         .task(id: "\(scenePhase):\(session.userID ?? "guest")") {
             savedTargets.connect(session: session, client: client)
             guard scenePhase == .active, let account = session.userID else { return }
+            await session.refreshChristmasGrant()
             while !Task.isCancelled {
                 await savedTargets.sync(accountID: account)
                 try? await Task.sleep(for: .seconds(30))
