@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import * as Astronomy from 'astronomy-engine'
-import { DICTIONARY_BY_ID, DICTIONARY_TARGETS, fitsGear, nextObservingSample, observingSamples, targetMatchesQuery } from '../src/lib/objectDictionary.ts'
+import { DICTIONARY_BY_ID, DICTIONARY_TARGETS, fitsGear, nextObservingSample, observingSamples, targetMatchesQuery, rankDictionaryMatches } from '../src/lib/objectDictionary.ts'
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 test('web Sky Dictionary has every native stable target ID exactly once', () => {
@@ -114,4 +114,14 @@ test('account target operations sync across isolated devices, including offline 
     if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage)
     else delete globalThis.localStorage
   }
+})
+
+ test('named targets and exact catalog aliases rank before constellation-only matches without dropping matches', () => {
+  for (const query of ['Andromeda', 'MESSIER 31', 'm31']) {
+    const matches = DICTIONARY_TARGETS.filter(target => targetMatchesQuery(target, query))
+    const ranked = rankDictionaryMatches(matches, query)
+    assert.equal(ranked[0].id, 'm31')
+    assert.deepEqual(ranked.map(t => t.id).sort(), matches.map(t => t.id).sort())
+  }
+  assert.equal(rankDictionaryMatches(DICTIONARY_TARGETS, ' '), DICTIONARY_TARGETS)
 })

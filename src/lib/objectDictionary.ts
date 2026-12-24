@@ -85,11 +85,26 @@ export const DICTIONARY_BY_ID = new Map(DICTIONARY_TARGETS.map(target => [target
 export const DICTIONARY_KINDS = [...new Set(DICTIONARY_TARGETS.map(target => target.kind))].sort()
 export const DICTIONARY_CONSTELLATIONS = [...new Set(DICTIONARY_TARGETS.flatMap(target => target.constellation ? [target.constellation] : []))].sort()
 
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
 export function targetMatchesQuery(target: DictionaryTarget, query: string): boolean {
-  const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const terms = normalize(query).trim().split(/\s+/)
   const haystack = normalize([target.name, target.id, target.kind, target.constellation, ...target.aliases].join(' '))
   return terms.every(term => haystack.includes(term))
+}
+
+/** Keep exact names/catalog aliases above broad constellation or type matches. */
+export function rankDictionaryMatches(targets: DictionaryTarget[], query: string): DictionaryTarget[] {
+  const phrase = normalize(query).trim().replace(/\s+/g, ' ')
+  if (!phrase) return targets
+  const score = (target: DictionaryTarget) => {
+    const names = [target.name, target.id, ...target.aliases].map(value => normalize(value).replace(/\s+/g, ' '))
+    if (names.some(name => name === phrase)) return 0
+    if (names.some(name => name.startsWith(phrase))) return 1
+    if (phrase.split(' ').every(term => names.some(name => name.includes(term)))) return 2
+    return 3
+  }
+  return [...targets].sort((left, right) => score(left) - score(right))
 }
 
 export function fitsGear(target: DictionaryTarget, gear: string): boolean {
