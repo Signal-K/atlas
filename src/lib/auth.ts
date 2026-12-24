@@ -8,6 +8,25 @@ import { ONBOARDING_VERSION, clearOnboardingAnswers, getOnboardingAnswers } from
 const entitlementListeners = new Set<() => void>()
 let entitlementRefreshCount = 0
 let entitlementRefreshPromise: Promise<AuthUser | null> | null = null
+let christmasGrant: { account: string; expiresAt: number } | null = null
+let christmasGrantExpiryTimer: ReturnType<typeof setTimeout> | undefined
+
+export async function refreshChristmasGrant(account: string) {
+  try {
+    const result = await atlasBillingFetch<{ expiresAt: string | null }>('/entitlement/christmas')
+    if (pb.authStore.record?.id !== account) return
+    const expiresAt = Date.parse(result.expiresAt ?? '')
+    clearTimeout(christmasGrantExpiryTimer)
+    christmasGrant = expiresAt > Date.now() ? { account, expiresAt } : null
+    if (christmasGrant) {
+      christmasGrantExpiryTimer = setTimeout(() => {
+        christmasGrant = null
+        notifyEntitlementListeners()
+      }, Math.min(expiresAt - Date.now() + 10, 2147483647))
+    }
+    notifyEntitlementListeners()
+  } catch { /* Offline: never extend the last server-verified expiry. */ }
+}
 
 // Dev-only local preview: lets a local session skip real sign-in and flip
 // Sky Pass on/off to visually check both paywall states, without creating
@@ -92,8 +111,8 @@ function currentUser(): AuthUser | null {
   return {
     id: model.id as string,
     email: model.email as string,
-    entitled: Boolean(model.entitled),
-    entitlementSource: String(model.entitlement_source || ''),
+    entitled: Boolean(model.entitled) || (christmasGrant?.account === model.id && christmasGrant.expiresAt > Date.now()),
+    entitlementSource: String(model.entitlement_source || (christmasGrant?.account === model.id && christmasGrant.expiresAt > Date.now() ? 'christmas-grant' : '')),
     onboarded: Boolean(model.onboarded),
     // `|| 0` rather than a plain Number(): the field is absent from the auth
     // record until migration 39 has run *and* this record has been re-fetched,
@@ -143,7 +162,7 @@ export function useAuth() {
     // authRefresh landing while a screen mounts) would otherwise be missed
     // and leave a stale `entitled:false` on screen.
     setUser(currentUser())
-    const unsubscribeEntitlement = subscribeToEntitlementRefresh(() => setEntitlementRefreshing(entitlementRefreshCount > 0))
+    const unsubscribeEntitlement = subscribeToEntitlementRefresh(() => { setEntitlementRefreshing(entitlementRefreshCount > 0); setUser(currentUser()) })
     let unsubscribeDevPreview = () => {}
     if (DEV) {
       const onDevPreviewChange = () => setUser(currentUser())
@@ -223,7 +242,7 @@ export function refreshEntitlement({ force = false }: { force?: boolean } = {}):
     // that already has Sky Pass. A free account's entitlement can only
     // change through the post-checkout force path; PocketBase authRefresh
     // below still runs for everyone and picks up a completed webhook.
-    const shouldReconcile = force || currentUser()?.entitled === true
+    const shouldReconcile = force || pb.authStore.record?.entitled === true
     const storage = reconcileStorage()
     const accountId = pb.authStore.record?.id ?? ''
     // An offline device cannot reach billing: skip rather than record a
@@ -254,9 +273,10 @@ export function refreshEntitlement({ force = false }: { force?: boolean } = {}):
     // overwrite a confirmed paid result with the cached `false` value. Apply
     // the server result to the auth store after authRefresh so React updates
     // immediately and the paid account cannot be re-paywalled.
-    if (reconciledAsEntitled && pb.authStore.record) {
+    if (reconciledAsEntitled && pb.authStore.record?.id === accountId) {
       pb.authStore.save(pb.authStore.token, { ...pb.authStore.record, entitled: true })
     }
+    if (accountId && pb.authStore.record?.id === accountId) await refreshChristmasGrant(accountId)
     return currentUser()
   })()
   entitlementRefreshPromise = refresh.finally(() => {
@@ -279,7 +299,7 @@ export async function refreshEntitlementAfterCheckout(): Promise<void> {
   for (const delay of delays) {
     if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay))
     const user = await refreshEntitlement({ force: true })
-    if (!user || user.entitled) return
+    if (!user || pb.authStore.record?.entitled === true) return
   }
 }
 
