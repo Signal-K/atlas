@@ -301,15 +301,7 @@ struct SkyDictionaryView: View {
                     }
                     .accessibilityIdentifier("library-meteor-showers")
 
-                    NavigationLink {
-                        TonightTargetsView(plan: tonight.plan, timeZone: tonight.plan?.timeZone ?? .current)
-                    } label: {
-                        Label("Explore your sky", systemImage: "sparkles")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(13)
-                            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .accessibilityHint("Browse tonight’s observing targets")
+                    exploreSkyLink
 
                     NavigationLink {
                         FullSkyMapView(place: tonight.place, equipment: equipment) { id in
@@ -400,6 +392,22 @@ struct SkyDictionaryView: View {
                     .presentationDragIndicator(.visible)
             }
         }
+    }
+
+    // Keep this destination outside the main dictionary ViewBuilder so the
+    // compiler does not need to infer the entire dictionary and observing feed at once.
+    private var exploreSkyLink: some View {
+        NavigationLink {
+            TonightTargetsView(tonight: tonight, equipment: equipment,
+                               shortlisted: Set(savedTargets.ids(for: accountID)))
+        } label: {
+            Label("Explore your sky", systemImage: "sparkles")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(13)
+                .background(Brand.surface, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityIdentifier("dictionary-explore-sky")
+        .accessibilityHint("Browse tonight’s observing targets")
     }
 
     private var filterControls: some View {
@@ -498,6 +506,58 @@ struct SkyDictionaryView: View {
 
     private func dismissSearchKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// The Sky Guide and Tonight tab share the real equipment-aware local
+/// observing feed. This keeps the dictionary route useful even on quiet nights.
+private struct TonightTargetsView: View {
+    let tonight: TonightModel
+    let equipment: Equipment
+    let shortlisted: Set<String>
+    @State private var selectedEvent: SkyEvent?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                AtlasPageHeader(title: "Explore your sky", eyebrow: tonight.place?.name ?? "Your local sky",
+                                subtitle: "Find observing targets with your equipment and local sky conditions.")
+                if let plan = tonight.plan {
+                    ObservingFeedSection(plan: plan, forecast: tonight.forecast,
+                                         equipment: equipment, interests: [],
+                                         shortlisted: shortlisted) { event in
+                        selectedEvent = event
+                    }
+                    .accessibilityIdentifier("dictionary-observing-feed")
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ProgressView()
+                        Text("Finding your local sky…").foregroundStyle(Brand.muted)
+                    }
+                }
+            }
+            .padding(16).frame(maxWidth: 640).frame(maxWidth: .infinity)
+        }
+        .background(Brand.bg.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $selectedEvent) { event in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    AtlasPageHeader(title: event.title, eyebrow: "Observing target")
+                    Text(event.startsAt.formatted(Date.FormatStyle(timeZone: tonight.plan?.timeZone ?? .current)
+                        .weekday(.wide).day().month(.abbreviated).hour().minute()))
+                        .font(.subheadline).foregroundStyle(Brand.muted)
+                    Text(event.description).foregroundStyle(Brand.ink)
+                    if let content = event.content {
+                        Text(content).foregroundStyle(Brand.ink)
+                    }
+                }
+                .padding(16).frame(maxWidth: 640).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Brand.bg)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
     }
 }
 

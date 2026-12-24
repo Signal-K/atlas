@@ -190,6 +190,32 @@ final class AtlasFlowTests: XCTestCase {
         shot("sky-map")
     }
 
+    func testDictionaryExploresLocalObservingFeed() {
+        launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasEquipment", "telescope"])
+        dismissPrompts()
+        let guide = app.tabBars.buttons["Sky Guide"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 15))
+        guide.tap()
+        let entry = app.buttons["dictionary-explore-sky"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        XCTAssertTrue(app.staticTexts["Explore your sky"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["WHAT TO OBSERVE"].waitForExistence(timeout: 15)
+                      || app.staticTexts["What to observe"].exists,
+                      "The dictionary opens the shared local observing feed rather than an inert destination")
+        let target = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Open target details")).firstMatch
+        let empty = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["No dark window right now", "No targets well placed"])).firstMatch
+        let resolved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in target.exists || empty.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [resolved], timeout: 20), .completed, "The local feed resolves to targets or an honest empty state")
+        if target.exists {
+            target.tap()
+            XCTAssertTrue(app.staticTexts["OBSERVING TARGET"].waitForExistence(timeout: 5)
+                          || app.staticTexts["Observing target"].exists, "A listed target opens its details")
+        }
+        app.swipeDown()
+        shot("dictionary-observing-feed")
+    }
+
     func testDictionaryOpensFullSkyMap() {
         launch(["-AtlasFixtures", "-AtlasFixtureSignedIn", "-AtlasEquipment", "telescope", "-AtlasFixtureSouthernHemisphere"])
         dismissPrompts()
