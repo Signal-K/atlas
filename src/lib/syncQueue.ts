@@ -79,34 +79,34 @@ export async function enqueueObservationRetry(recordId: string): Promise<void> {
   await enqueueSync('atlas_observations', 'create', recordId)
 }
 
-let flushing = false
+let flushing: Promise<void> | null = null
 
 // Best-effort replay of queued writes, in the order they were queued. Safe
-// to call repeatedly/concurrently (no-ops while already running) -- meant
+// to call repeatedly/concurrently (shares the running flush) -- meant
 // to be called on app startup and on the browser's `online` event.
-export async function flushSyncQueue(): Promise<void> {
-  if (flushing) return
-  if (!pb.authStore.isValid || !navigator.onLine) return
-  flushing = true
-  try {
-    const items = await db.syncQueue.orderBy('queuedAt').toArray()
-    for (const item of items) {
-      const handler = handlers[item.collection]
-      if (!handler) continue // Not yet supported for replay -- stays queued.
-      try {
-        const owner = (item.payload as { user?: string } | undefined)?.user
-        if (owner && owner !== pb.authStore.record?.id) continue
-        await handler(item)
-        if (item.id != null) await db.syncQueue.delete(item.id)
-      } catch (error) {
-        if (isAlreadyExistsError(error) && item.id != null) {
-          await db.syncQueue.delete(item.id)
-        }
-        // Otherwise leave it queued -- retried on the next flush.
+export function flushSyncQueue(): Promise<void> {
+  if (flushing) return flushing
+  if (!pb.authStore.isValid || !navigator.onLine) return Promise.resolve()
+  flushing = flushItems().finally(() => { flushing = null })
+  return flushing
+}
+
+async function flushItems(): Promise<void> {
+  const items = await db.syncQueue.orderBy('queuedAt').toArray()
+  for (const item of items) {
+    const handler = handlers[item.collection]
+    if (!handler) continue // Not yet supported for replay -- stays queued.
+    try {
+      const owner = (item.payload as { user?: string } | undefined)?.user
+      if (owner && owner !== pb.authStore.record?.id) continue
+      await handler(item)
+      if (item.id != null) await db.syncQueue.delete(item.id)
+    } catch (error) {
+      if (isAlreadyExistsError(error) && item.id != null) {
+        await db.syncQueue.delete(item.id)
       }
+      // Otherwise leave it queued -- retried on the next flush.
     }
-  } finally {
-    flushing = false
   }
 }
 

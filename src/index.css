@@ -517,3 +517,33 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 @media(max-width:700px) { .meteor-facts { grid-template-columns:1fr; } .meteor-card { padding:15px; } }
 .meteor-open-detail,.meteor-back { display:inline-block; margin-top:14px; color:#eee; font-size:14px; }
 .meteor-cloud-note { color:#aaa; font-size:12px; }
+
+/* Mobile Tonight: persistent primary actions, not a disclosure or large desktop heading. */
+.mobile-feed-title { display:none; }
+.dictionary-showers-link { display:inline-flex; align-items:center; margin:0 0 14px; text-decoration:none; }
+@media (max-width:900px) {
+  .workspace-mobile-nav { position:fixed; top:auto; right:0; bottom:0; left:0; z-index:8; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); min-height:64px; padding:4px 6px calc(4px + env(safe-area-inset-bottom)); border-top:1px solid #ffffff20; border-bottom:0; background:#101010f5; }
+  .workspace-mobile-nav .mobile-rail-button { flex-direction:column; gap:5px; justify-content:center; min-width:0; min-height:54px; padding:4px 0; font-size:11px; line-height:1.15; text-align:center; }
+  .workspace-mobile-nav .mobile-rail-button.active { color:#d6ccff; background:#b8adf61a; }
+  .workspace-mobile-nav .mobile-rail-button:focus-visible { outline:2px solid #b8adf6; outline-offset:-2px; }
+  .atlas-workspace .workspace-document,.atlas-workspace .workspace-document-wide { min-height:100dvh; padding-top:64px; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+  .document-tools { top:12px; gap:10px; }
+  .document-tools > button { min-height:44px; }
+  .tonight-document .document-heading { padding-bottom:10px; margin-bottom:14px; }
+  .tonight-document .document-heading h1 { font-size:30px; line-height:1.2; letter-spacing:-.6px; }
+  .mobile-feed-title { display:inline; }
+  .desktop-feed-title { display:none; }
+  .tonight-document .daily-focus { padding:16px; margin-bottom:12px; }
+  .tonight-document .daily-focus .briefing-heading { flex-direction:row; align-items:baseline; gap:5px; margin-bottom:8px; }
+  .tonight-document .daily-focus .briefing-heading h2 { font-size:13px; }
+  .tonight-document .daily-focus h3 { font-size:25px; margin:0 0 5px; }
+  .tonight-document .daily-focus > p { font-size:14px; line-height:1.45; }
+  .tonight-document .focus-actions { margin-top:10px; gap:10px; }
+  .tonight-document .focus-actions > * { min-height:44px; display:inline-flex; align-items:center; }
+  .tonight-document .equipment-filter { margin-bottom:12px; }
+  .tonight-document .equipment-filter button { min-height:44px; }
+  .tonight-document .feed-briefing { padding:12px; margin-bottom:12px; }
+  .tonight-document .feed-briefing .sky-scorecard,.tonight-document .feed-briefing .night-window { padding:12px; }
+  .tonight-document .feed-briefing .sky-verdict { margin:5px 0 8px; }
+  .tonight-document .feed-more { scroll-margin-top:12px; }
+}

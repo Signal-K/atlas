@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 test('Dictionary saves a real object to both feeds and remembers removal', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('atlas-manual-location', JSON.stringify({ name: 'London', lat: 51.5074, lon: -0.1278, timeZone: 'Europe/London' })))
   await page.route('**/*', route => ['localhost', '127.0.0.1'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort())
   await page.goto('/app/hub')
-  const menu = page.getByRole('button', { name: 'Menu', exact: true })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('link', { name: 'Dictionary', exact: true }).click()
+  const mobile = page.getByRole('navigation', { name: 'Primary mobile' })
+  if (await mobile.isVisible()) await mobile.getByRole('link', { name: 'Sky Guide', exact: true }).click()
+  else await page.getByRole('link', { name: 'Dictionary', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sky Dictionary' })).toBeVisible()
   await expect(page.getByText('1,748 of 1,748 objects')).toBeVisible()
   await page.getByLabel('Object type').selectOption('Galaxy')
