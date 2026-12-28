@@ -6,6 +6,9 @@ test('guest feed asks for an observing location instead of showing placeholder w
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (_: unknown, reject: (reason: unknown) => void) => reject({ code: 1 }) } })
   })
   await page.route('**/api/**', route => route.abort())
+  // Normal navigation is the successful catalogue path. Failed refresh is
+  // separately covered by journal-sync.spec.ts.
+  await page.route('**/api/collections/sky_events/records**', route => route.fulfill({ json: {items: [], page: 1, perPage: 500, totalPages: 1, totalItems: 0} }))
   await page.route('**/geocoding-api.open-meteo.com/v1/search**', route => route.fulfill({ json: { results: [{ name: 'London', latitude: 51.5074, longitude: -0.1278, country: 'United Kingdom', timezone: 'Europe/London' }] } }))
   await page.route('**/v1/forecast**', route => route.fulfill({ json: { timezone: 'Europe/London', daily: { time: [], cloud_cover_mean: [], precipitation_probability_mean: [] } } }))
   await page.goto('/app/hub')
