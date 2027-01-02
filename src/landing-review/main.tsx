@@ -31,29 +31,34 @@ function SkyReview() {
   const now = useMemo(() => new Date(), [city, forecast, retry])
   const localDate = zone ? localDateKey(now.toISOString(), zone) : undefined
   const tonight = forecast?.days.find(day => day.date === localDate)
-  const moon = zone ? moonIlluminationPctAt(now) : null
+  // Evening-date forecast and astronomy must describe the same night, even
+  // when the visitor opens the preview before dawn in another timezone.
+  const eveningStart = zone && localDate ? zonedWallTimeToUtc(Date.parse(localDate + 'T18:00:00Z'), zone) : null
+  const photoStart = eveningStart ? new Date(Math.max(now.getTime(), eveningStart.getTime())) : null
+  const moonTime = zone && localDate ? zonedWallTimeToUtc(Date.parse(localDate + 'T23:00:00Z'), zone) : null
+  const moon = moonTime ? moonIlluminationPctAt(moonTime) : null
   const photos = useMemo(() => {
-    if (!city || !zone || moon === null) return []
-    const times = [now]
+    if (!city || !zone || !photoStart) return []
+    const times = [photoStart]
     const better = forecast?.days.find(day => day.date > (localDate ?? '') && day.cloudCoverPct < 40 && day.precipitationChancePct < 30)
     if (better) times.push(zonedWallTimeToUtc(Date.parse(better.date + 'T18:00:00Z'), zone))
     return times.flatMap(time => buildPhotoTargets(city.lat, city.lon, time, zone, 'phone', moonIlluminationPctAt(time)).slice(0, 2))
-  }, [city, zone, moon, now, forecast, localDate])
+  }, [city, zone, photoStart?.getTime(), forecast, localDate])
   const trips = city ? rankDarkSkySites(city.lat, city.lon, 2) : []
-  const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday:'short', hour:'numeric', minute:'2-digit'}).format(new Date(iso))
+  const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}).format(new Date(iso))
   const advice = tonight ? tonight.cloudCoverPct >= 70 || tonight.precipitationChancePct >= 50 ? 'Stay in and plan your next observation.' : tonight.cloudCoverPct >= 30 ? 'Look for a break in the clouds.' : 'Worth stepping outside tonight.' : 'Choose a city to find your sky.'
   return <div className="sky-review">
-    <div className="sky-header"><div><p className="kicker">Your sky tonight</p><h2>{city ? city.name : 'Start where you are.'}</h2><p>Search a city for real sky conditions.</p></div><label htmlFor="sky-city">Town or city<LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={place => { setForecast(null); setStatus('loading'); setCity(place); setQuery(cityLabel(place)) }} /></label></div>
+    <div className="sky-header"><div><p className="kicker">Your sky tonight</p><h2>{city ? city.name : 'Start where you are.'}</h2><p>{city && localDate ? new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday: "long", month: "long", day: "numeric"}).format(eveningStart!) + " evening" : "Search a city for real sky conditions."}</p></div><label htmlFor="sky-city">Town or city<LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={place => { setForecast(null); setStatus('loading'); setCity(place); setQuery(cityLabel(place)) }} /></label></div>
     {city && <div aria-live="polite">
       <p className="sky-advice">{status === 'loading' ? 'Checking the forecast…' : status === 'error' ? 'Forecast unavailable. Check again before heading outside.' : tonight ? advice : 'No forecast available for this evening.'}</p>
       {(status === 'error' || (status === 'ready' && !tonight)) && <button onClick={() => setRetry(value => value + 1)}>Retry forecast</button>}
       <div className="sky-widgets">
         <article><span>Clouds</span><strong>{tonight ? Math.round(tonight.cloudCoverPct) + '%' : '—'}</strong><small>18:00–06:00 local mean · Open-Meteo</small></article>
-        <article><span>Moon now</span><strong>{moon === null ? '—' : Math.round(moon) + '%'}</strong><small>{moon === null ? 'Location timezone unavailable' : moonPhaseNameAt(now) + ' · illuminated · calculated'}</small></article>
+        <article><span>Moon tonight</span><strong>{moon === null ? '—' : Math.round(moon) + '%'}</strong><small>{moonTime === null ? 'Location timezone unavailable' : moonPhaseNameAt(moonTime) + ' · illuminated at 23:00 local'}</small></article>
         <article><span>Light pollution</span><strong>Not measured</strong><small>No verified local measurement available.</small></article>
       </div>
       <p>{tonight && (tonight.cloudCoverPct >= 70 || tonight.precipitationChancePct >= 50) ? <a href="/app/skills">Try a learning pathway ↗</a> : <a href="/app/hub">Open the observing guide ↗</a>}</p>
-      <section id="photo-opportunities"><h3>Photo opportunities</h3><p>Calculated sky positions for your city; visibility still depends on weather.</p>
+      <section id="photo-opportunities"><h3>Photo opportunities</h3><p>Calculated sky positions from this evening onwards; visibility still depends on weather.</p>
         {photos.length ? photos.map(photo => <article className="sky-row" key={photo.id + photo.bestTime}><strong>{photo.title}</strong><span>{timeLabel(photo.bestTime)} · {photo.direction}</span><small>{photo.howTo}</small></article>) : <p>No suitable target calculated.</p>}
         {forecast && <p>{forecast.days.slice(1).filter(day=>day.cloudCoverPct<40).slice(0,2).map(day=>day.date).join(' · ') || 'No clearer evening in this forecast'} {forecast.days.slice(1).some(day=>day.cloudCoverPct<40) && '· clearer forecast evenings'}</p>}
       </section>
