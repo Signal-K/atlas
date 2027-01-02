@@ -76,13 +76,15 @@ export async function handleLightPollution(context: Context, cache?: CachePort, 
         return failure('rate_limited',429,{'Retry-After':String(retry)})
       }
       if (response.status === 404 || response.status === 422) return failure('coverage_unavailable',404)
-      if (!response.ok) return failure('provider_unavailable',503)
+      if (response.status === 401) return failure('provider_auth_rejected',503)
+      if (response.status === 403) return failure('provider_access_denied',503)
+      if (!response.ok) return failure(response.status >= 500 ? 'provider_http_failure' : 'provider_unexpected_http',503)
       const value = parseBrightness(await response.json(),Number(lat),Number(lng))
       if (!value) return failure('invalid_response',502)
       const result = json(value,200,value.sqm !== null ? {'Cache-Control': 'public, max-age='+TTL_SECONDS} : {})
       if (cache && value.sqm !== null) context.waitUntil(cache.put(key,result.clone()).catch(() => {}))
       return result
-    } catch { return failure('provider_unavailable',503) }
+    } catch (error) { return failure(error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError') ? 'provider_timeout' : 'provider_transport_or_invalid_json',503) }
   })()
   pending.set(canonical.href,load)
   try { return (await load).clone() } finally { pending.delete(canonical.href) }

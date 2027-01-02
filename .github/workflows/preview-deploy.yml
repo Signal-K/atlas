@@ -29,6 +29,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Verify DarkSkySites GitHub secret with one direct read
+        if: github.ref == 'refs/heads/review/atlas-landing-functional-20270102'
+        env:
+          DARKSKYSITES_API_KEY: ${{ secrets.DARKSKYSITES_API_KEY }}
+        run: node scripts/probe-preview-dark-sky.mjs
       - run: npm ci
       - run: npm test
         env:
