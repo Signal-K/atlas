@@ -69,7 +69,11 @@ export async function handleLightPollution(context: Context, cache?: CachePort, 
     try {
       const target = new URL('https://darkskysites.com/api/sqm')
       target.searchParams.set('lat',lat);target.searchParams.set('lng',lng)
-      const response = await upstream(target,{headers:{'x-api-key':env.DARKSKYSITES_API_KEY!,'Accept':'application/json'},signal:AbortSignal.timeout(6000),redirect:'error'})
+      const response = await upstream(target,{headers:{'x-api-key':env.DARKSKYSITES_API_KEY!,'Accept':'application/json'},signal:AbortSignal.timeout(6000),redirect:'manual'})
+      // Pages may use pre-2026-12-22 compatibility dates where redirect:error
+      // throws before any request. Manual + explicit rejection is fail-closed
+      // on every 3xx, and the key is never forwarded to a redirect destination.
+      if (response.status >= 300 && response.status < 400) return failure('provider_redirect_rejected',502)
       if (response.status === 429) {
         const retry = Math.max(1,Math.min(86400,Number(response.headers.get('Retry-After')) || 60))
         blockedUntil = Date.now()+retry*1000

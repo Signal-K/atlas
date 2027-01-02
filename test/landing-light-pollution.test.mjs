@@ -38,7 +38,7 @@ test('valid upstream, canonical cache and request coalescing; preserve fallback 
   const data = response({dataset:{...response().dataset,fallbackUsed:true,fallbackFrom:'09_2026',fallbackReason:'seasonal_screening'},quality:{...response().quality,flags:['seasonal_screening']},usage:{private:'discard'}})
   const cache = new Map(); const port={match:async key=>cache.get(key.url)?.clone(),put:async(key,value)=>{cache.set(key.url,value.clone())}}
   const writes=[]; const ctx={...context(),waitUntil:p=>writes.push(p)};let calls=0
-  const upstream=async(url,opts)=>{calls++; assert.equal(url.toString(),'https://darkskysites.com/api/sqm?lat=51.51&lng=-0.13'); assert.equal(opts.headers['x-api-key'],env.DARKSKYSITES_API_KEY); assert.equal(opts.redirect,'error'); return Response.json(data)}
+  const upstream=async(url,opts)=>{calls++; assert.equal(url.toString(),'https://darkskysites.com/api/sqm?lat=51.51&lng=-0.13'); assert.equal(opts.headers['x-api-key'],env.DARKSKYSITES_API_KEY); assert.equal(opts.redirect,'manual'); return Response.json(data)}
   const [a,b]=await Promise.all([handleLightPollution(ctx,port,upstream),handleLightPollution(ctx,port,upstream)])
   assert.equal(a.status,200);assert.equal(b.status,200);assert.equal(calls,1);const result=await a.json()
   assert.equal(result.sqm,18.47); assert.equal(result.bortleClass,7); assert.equal(result.quality.coverageVerified,false)
@@ -53,9 +53,11 @@ test('provider errors never become darkness; unknown coverage, invalid success, 
   // Isolate clock for the best-effort pacing gate, no network.
   const orig=Date.now; let t=orig()+1000;Date.now=()=>t
   try {
-    for (const [status,body,expected] of [[401,{},503],[503,{},503],[404,{},404],[422,{},404],[200,{sqm:0},502]]) {
+    for (const [status,body,expected] of [[301,{},502],[302,{},502],[303,{},502],[307,{},502],[308,{},502],[401,{},503],[503,{},503],[404,{},404],[422,{},404],[200,{sqm:0},502]]) {
       t+=1000
-      const r=await handleLightPollution(context(),undefined,async()=>Response.json(body,{status}))
+      let calls=0
+      const r=await handleLightPollution(context(),undefined,async(url,opts)=>{calls++;assert.equal(opts.redirect,'manual');assert.match(String(url),/^https:\/\/darkskysites\.com\/api\/sqm\?/);return Response.json(body,{status,headers:status>=300&&status<400?{Location:'https://untrusted.invalid/collect'}:{}})})
+      assert.equal(calls,1)
       assert.equal(r.status,expected);assert.equal(r.headers.get('Cache-Control'),'no-store')
       assert.equal((await r.json()).sqm,undefined)
     }
