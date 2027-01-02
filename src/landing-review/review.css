@@ -93,3 +93,55 @@
 .sky-photo-row{gap:5px}.sky-photo-window small{font-size:12px}
 .moon-preview-lesson ol{padding-left:22px;margin:12px 0}.moon-preview-lesson li{margin:8px 0;line-height:1.5}
 .moon-preview-lesson .sky-primary{margin:10px 0}.moon-preview-lesson .lesson-note{font-size:12px}
+
+/* Keep the selected city in place. Only explicit links navigate down-page.
+   Phone landscape gets the same compact hierarchy as portrait. */
+.sky-search-inline,.sky-result{overflow-anchor:none}
+.sky-secondary-summary{display:none}
+.sky-secondary-content{min-width:0}
+.sky-details-link{display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;color:var(--sky-accent);font-size:13px;font-weight:650;text-decoration:none}
+#tonight,#photo-opportunities{scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+@media (max-width:760px), (max-width:932px) and (max-height:500px) and (pointer:coarse){
+  .sky-search-inline .sky-verdict-card{margin-top:10px}
+  .sky-header{grid-template-columns:1fr;gap:12px}
+  .sky-result{gap:8px;margin-top:12px}
+  .sky-verdict-card{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+  .sky-verdict-copy{gap:9px}
+  .sky-verdict-copy>.sky-icon{width:34px;height:34px;flex-basis:34px}
+  .sky-verdict-actions{width:100%;gap:6px}
+  .sky-review .sky-advice{font-size:18px}
+  .sky-review .sky-model-note{font-size:12px}
+  .sky-widgets{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--sky-line);border-radius:14px;background:var(--sky-surface)}
+  .sky-widgets article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:3px 8px;padding:9px 12px;border:0;border-radius:0;border-bottom:1px solid var(--sky-line);background:none;box-shadow:none}
+  .sky-widgets article:last-child{border-bottom:0}
+  .sky-widgets small,.sky-model-details{grid-column:1/-1}
+  .metric-label{gap:6px;font-size:13px}.metric-label .sky-icon{height:28px;width:28px;flex-basis:28px}
+  .metric-value{justify-content:flex-end;gap:7px;min-height:34px}
+  .sky-widgets .metric-value strong{font-size:22px}
+  .sky-widgets .glow-value strong{font-size:18px;letter-spacing:-.4px}
+  .moon-readout{width:32px;height:32px;flex-basis:32px}
+  .skyglow-scale{display:none}
+  .sky-model-details summary{min-height:44px}
+  .sky-secondary{padding:0 12px}
+  .sky-secondary-summary{display:flex;align-items:center;gap:9px;min-height:48px;cursor:pointer;font-size:14px;font-weight:650;color:var(--sky-ink);list-style:none}
+  .sky-secondary-summary::-webkit-details-marker{display:none}
+  .sky-secondary-chevron{margin-left:auto;width:8px;height:8px;transform:rotate(45deg);border-right:2px solid var(--sky-accent);border-bottom:2px solid var(--sky-accent)}
+  .sky-secondary[open] .sky-secondary-chevron{transform:rotate(225deg)}
+  .sky-secondary-content{padding-bottom:12px}
+  .sky-secondary-content .sky-section-head{margin:0 0 8px}
+  .sky-secondary-content .sky-section-head>.sky-icon,.sky-secondary-content .sky-section-head h3{display:none}
+  .sky-secondary-content .sky-section-head p{font-size:12px}
+  .sky-trip{grid-template-columns:34px minmax(0,1fr)}
+  .sky-trip .sky-route{grid-column:2;justify-self:start}
+}
+@media (max-width:760px), (max-width:932px) and (max-height:500px) and (pointer:coarse){
+  /* In the in-section picker (B/C), the heading/date can wrap differently
+     after a selection. Put the stable input above that dynamic content. */
+  .sky-header:not(.has-hero-search) .sky-city-label{order:-1}
+  .sky-header:not(.has-hero-search) .sky-header-intro{gap:8px}
+  .sky-header:not(.has-hero-search) .sky-header-intro>.sky-icon{display:none}
+  .sky-header:not(.has-hero-search) .sky-header-intro h2{font-size:20px;margin:0}
+  .sky-header:not(.has-hero-search) .sky-header-intro .sky-eyebrow{display:none}
+  .sky-header:not(.has-hero-search) .sky-header-intro p:last-child{font-size:12px}
+  .sky-header:not(.has-hero-search){gap:8px}
+}

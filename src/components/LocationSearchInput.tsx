@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { cityLabel, type City } from '../lib/cities'
 import { curatedLocationMatches, searchLocations } from '../lib/locationSearch'
 
@@ -8,10 +8,12 @@ interface LocationSearchInputProps {
   onChange: (value: string) => void
   onSelect: (city: City) => void
   placeholder?: string
+  dismissOnSelect?: boolean
 }
 
-export function LocationSearchInput({ id, value, onChange, onSelect, placeholder = 'Town or city' }: LocationSearchInputProps) {
+export function LocationSearchInput({ id, value, onChange, onSelect, placeholder = 'Town or city', dismissOnSelect = false }: LocationSearchInputProps) {
   const listId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [results, setResults] = useState<City[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
@@ -46,13 +48,17 @@ export function LocationSearchInput({ id, value, onChange, onSelect, placeholder
   }, [value, open])
 
   function choose(city: City) {
-    onSelect(city)
+    // A landing picker should dismiss its keyboard and leave the viewport
+    // with the newly selected city. Do not refocus or scroll the field.
+    if (dismissOnSelect) inputRef.current?.blur()
     setOpen(false)
+    onSelect(city)
   }
 
   return (
     <div className="location-search">
       <input
+        ref={inputRef}
         id={id}
         type="search"
         value={value}
@@ -100,7 +106,7 @@ export function LocationSearchInput({ id, value, onChange, onSelect, placeholder
               aria-label={cityLabel(city)}
               key={`${city.lat}:${city.lon}`}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(city)}
+              onClick={(event) => { if (dismissOnSelect) event.preventDefault(); choose(city) }}
             >
               <strong>{city.name}</strong>{' '}
               <span>{[city.admin1, city.country].filter(Boolean).join(', ') || `${city.lat.toFixed(2)}, ${city.lon.toFixed(2)}`}</span>

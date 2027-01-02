@@ -40,8 +40,23 @@ function SkyglowScale({value}: {value:number}) {
   return <div className="skyglow-scale" aria-hidden="true">{Array.from({length:9},(_,i)=><span key={i} className={i+1===value?'selected':''}/>)}</div>
 }
 
+const compactQuery = '(max-width: 760px), (max-width: 932px) and (max-height: 500px) and (pointer: coarse)'
+function useCompactReview() {
+  const [compact, setCompact] = useState(() => window.matchMedia(compactQuery).matches)
+  useEffect(() => {
+    const media = window.matchMedia(compactQuery)
+    const update = () => setCompact(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  return compact
+}
+
 function SkyReview() {
   const heroSearch = document.getElementById('hero-city-search')
+  const compact = useCompactReview()
+  const [photosExpanded, setPhotosExpanded] = useState(false)
+  const [tripsExpanded, setTripsExpanded] = useState(false)
   const [photoGear,setPhotoGear] = useState<PhotoGear>('phone')
   const [city, setCity] = useState<City | null>(() => getManualCity())
   const [query, setQuery] = useState(() => city ? cityLabel(city) : '')
@@ -49,20 +64,28 @@ function SkyReview() {
     persistManualLocation(place)
     setWorkspaceValue('local','preference:location',place)
     setForecast(null); setStatus('loading'); setBrightness(null); setBrightnessStatus('loading'); setCity(place); setQuery(cityLabel(place))
-    if(heroSearch) requestAnimationFrame(()=>document.getElementById('tonight')?.scrollIntoView({block:'start'}))
+    // Selecting a city is not navigation. Keep the active picker in place.
   }
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (city || !(event.target instanceof Element)) return
+      if (!(event.target instanceof Element)) return
       const link = event.target.closest('a[href="#photo-opportunities"], a[data-city-focus]')
       if (!link) return
+      if (city) {
+        if (compact && link.getAttribute('href') === '#photo-opportunities') {
+          // The visitor explicitly asked for photography; open its disclosure
+          // before the anchor is followed. City selection itself never scrolls.
+          setPhotosExpanded(true)
+        }
+        return
+      }
       event.preventDefault()
       document.getElementById('sky-city')?.scrollIntoView({block:'center'})
       document.getElementById('sky-city')?.focus({preventScroll:true})
     }
     document.addEventListener('click',onClick)
     return () => document.removeEventListener('click',onClick)
-  },[city])
+  },[city,compact])
   useEffect(()=>{
     const restore = (event: PageTransitionEvent) => {
       if (!event.persisted) return
@@ -134,18 +157,20 @@ function SkyReview() {
   const photoTips = [...new Map(photos.map(photo=>[photo.howTo,photo.kind==='moon'?'Moon':photo.kind==='planet'?'Planets':photo.title])).entries()]
   const clearer = forecast?.days.filter(day=>day.date>(localDate??'')&&day.cloudCoverPct<40).slice(0,2) ?? []
   const glowLabel = brightness?.bortleClass == null ? (brightnessStatus === 'loading' ? 'Checking…' : 'Unavailable') : brightness.bortleClass >= 6 ? 'Bright city sky' : brightness.bortleClass <= 3 ? 'Darker sky' : 'Some skyglow'
-  const searchControl=<label className="sky-city-label" htmlFor="sky-city">Town or city<div className="sky-search-wrap"><Glyph name="search" size={19}/><LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={chooseCity}/></div></label>
+  const searchControl=<label className="sky-city-label" htmlFor="sky-city">Town or city<div className="sky-search-wrap"><Glyph name="search" size={19}/><LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={chooseCity} dismissOnSelect/></div></label>
+  const verdict = city && <div className={'sky-verdict-card '+verdictTone}>
+      <div className="sky-verdict-copy"><IconTile name={cloudy ? 'cloud' : status === 'ready' && tonight ? 'spark' : 'sky'}/><div><p className="sky-eyebrow">Tonight{heroSearch && compact ? ' · '+city.name : ''}</p><p className="sky-advice" role="status">{status === 'loading' ? 'Checking the forecast…' : status === 'error' ? 'Forecast unavailable. Check again before heading outside.' : tonight ? advice : 'No forecast available for this evening.'}</p>{modelNote && <p className="sky-model-note">{modelNote}</p>}</div></div>
+      <div className="sky-verdict-actions">{(status === 'error' || (status === 'ready' && !tonight)) && <button className="sky-retry" onClick={() => setRetry(value => value + 1)}>Retry forecast</button>}<a className="sky-primary" href={cloudy ? '/app/skills' : '/app/hub'}><Glyph name={cloudy?'book':'spark'} size={18}/>{cloudy ? 'Try a learning pathway' : 'Open the observing guide'}<Glyph name="arrow" size={18}/></a></div>
+      {heroSearch && compact && <a className="sky-details-link" href="#tonight">Sky conditions & more <Glyph name="arrow" size={15}/></a>}
+    </div>
   return <div className="sky-review">
-    {heroSearch && createPortal(<div className="sky-review sky-search-inline">{searchControl}</div>,heroSearch)}
+    {heroSearch && createPortal(<div className="sky-review sky-search-inline">{searchControl}{compact && verdict}</div>,heroSearch)}
     <div className={heroSearch?"sky-header has-hero-search":"sky-header"}>
       <div className="sky-header-intro"><IconTile name="spark"/><div><p className="sky-eyebrow">Your sky tonight</p><h2>{city ? city.name : 'Start where you are.'}</h2><p>{city && localDate ? new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday: "long", month: "long", day: "numeric"}).format(eveningStart!) + " evening" : "Choose a city to see tonight’s sky."}</p></div></div>
       {!heroSearch && searchControl}
     </div>
     {city && <div aria-live="polite" className="sky-result">
-      <div className={'sky-verdict-card '+verdictTone}>
-        <div className="sky-verdict-copy"><IconTile name={cloudy ? 'cloud' : status === 'ready' && tonight ? 'spark' : 'sky'}/><div><p className="sky-eyebrow">Tonight</p><p className="sky-advice">{status === 'loading' ? 'Checking the forecast…' : status === 'error' ? 'Forecast unavailable. Check again before heading outside.' : tonight ? advice : 'No forecast available for this evening.'}</p>{modelNote && <p className="sky-model-note">{modelNote}</p>}</div></div>
-        <div className="sky-verdict-actions">{(status === 'error' || (status === 'ready' && !tonight)) && <button className="sky-retry" onClick={() => setRetry(value => value + 1)}>Retry forecast</button>}<a className="sky-primary" href={cloudy ? '/app/skills' : '/app/hub'}><Glyph name={cloudy?'book':'spark'} size={18}/>{cloudy ? 'Try a learning pathway' : 'Open the observing guide'}<Glyph name="arrow" size={18}/></a></div>
-      </div>
+      {(!heroSearch || !compact) && verdict}
       <div className="sky-widgets">
         <article><div className="metric-label"><IconTile name="cloud"/><span>Clouds</span></div><div className="metric-value"><strong>{tonight ? Math.round(tonight.cloudCoverPct) + '%' : '—'}</strong>{tonight && <div className="cloud-track" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,tonight.cloudCoverPct))+'%'}}/></div>}</div><small>18:00–06:00 local mean · Open-Meteo</small></article>
         <article><div className="metric-label"><IconTile name="moon"/><span>Moon tonight</span></div><div className="metric-value"><strong>{moon === null ? '—' : Math.round(moon) + '%'}</strong>{moon !== null && moonTime && <MoonGraphic fraction={moon/100} date={moonTime} latitude={city.lat}/>}</div><small>{moonTime === null ? 'Location timezone unavailable' : moonPhaseNameAt(moonTime) + ' · illuminated at 23:00 local'}</small></article>
@@ -155,13 +180,17 @@ function SkyReview() {
           <details className="sky-model-details"><summary>What does this mean?</summary><small>{brightness.bortleClass != null ? 'Estimated Bortle '+brightness.bortleClass+' · ' : ''}{brightness.sqm != null ? brightness.sqm.toFixed(2)+' SQM (mag/arcsec²). ' : ''}Bortle 1 is darkest, 9 is brightest. Higher SQM means darker skies. This is a model, not a live measurement.</small><small>Quality: {brightness.quality.status}{qualityNotes ? ' · '+qualityNotes : ''}</small></details></> : <small>{brightnessStatus === 'limited' ? 'Provider limit reached. Try another time.' : brightnessStatus === 'loading' ? 'Checking the city skyglow model.' : 'No reliable model available. No estimate shown.'}</small>}
         </article>
       </div>
-      <section id="photo-opportunities" className="sky-panel"><div className="sky-section-head"><IconTile name="camera"/><div><h3>Photo opportunities</h3><p>{cloudy ? 'The sky positions are calculated, but cloud may hide these targets. Try a clearer night.' : 'Calculated sky positions. Check the weather before heading out.'}</p></div></div>
+      <details id="photo-opportunities" className="sky-panel sky-secondary" open={!compact || photosExpanded} onToggle={event=>{ if (compact) setPhotosExpanded(event.currentTarget.open) }}>
+        <summary className="sky-secondary-summary"><IconTile name="camera"/><span>Photo opportunities</span><span aria-hidden="true" className="sky-secondary-chevron"/></summary>
+        <div className="sky-secondary-content"><div className="sky-section-head"><IconTile name="camera"/><div><h3>Photo opportunities</h3><p>{cloudy ? 'The sky positions are calculated, but cloud may hide these targets. Try a clearer night.' : 'Calculated sky positions. Check the weather before heading out.'}</p></div></div>
         <fieldset className="sky-gear" aria-label="Photography equipment"><legend>Your equipment</legend>{([['phone','Phone'],['phone_scope','Phone + telescope'],['smart_scope','Smart telescope']] as const).map(([gear,label])=><button type="button" key={gear} aria-pressed={photoGear===gear} onClick={()=>setPhotoGear(gear)}>{label}</button>)}</fieldset>
         {groupedPhotos.size ? <div className="sky-rows">{[...groupedPhotos.values()].map(group=><article className="sky-row sky-photo-row" key={group[0].id}><strong>{group[0].title}</strong>{group.map((photo,index)=><div className="sky-photo-window" key={photo.bestTime}><span>{index>0?'Alternative: ':''}{timeLabel(photo.bestTime)}</span><small>{photo.direction}{photo.altitude!==null?' · '+Math.round(photo.altitude)+'° above horizon':''}</small></div>)}</article>)}</div> : <p className="sky-empty">No suitable target calculated.</p>}
         {photoTips.length>0 && <details className="sky-photo-tips"><summary>Photography tips</summary>{photoTips.map(([tip,label])=><p key={tip}><strong>{label}</strong> {tip}</p>)}</details>}
         {forecast && <p className="sky-next"><Glyph name="clock" size={16}/>{clearer.length ? 'Clearer evenings: '+clearer.map(day=>localCalendar(day.date)).join(' · ') : 'No clearer evening in this forecast'}</p>}
-      </section>
-      <section className="sky-panel"><div className="sky-section-head"><IconTile name="pin"/><div><h3>Places to research</h3><p>Listed dark-sky sites; straight-line distances only. Check access, weather and transport before travelling.</p></div></div>{trips.length ? <div className="sky-rows">{trips.map(site => <article className="sky-row sky-trip" key={site.id}><IconTile name="pin"/><div><strong>{site.name}</strong><small>{Math.round(site.distanceKm)} km away</small></div><a className="sky-route" href={directionsUrl(site, city, 'transit')} target="_blank" rel="noreferrer">Plan route <Glyph name="arrow" size={16}/></a></article>)}</div> : <p className="sky-empty">No nearby site in our directory. This does not mean there are no local observing places.</p>}</section>
+      </div></details>
+      <details className="sky-panel sky-secondary" open={!compact || tripsExpanded} onToggle={event=>{if (compact) setTripsExpanded(event.currentTarget.open)}}>
+        <summary className="sky-secondary-summary"><IconTile name="pin"/><span>Places to research</span><span aria-hidden="true" className="sky-secondary-chevron"/></summary>
+        <div className="sky-secondary-content"><div className="sky-section-head"><IconTile name="pin"/><div><h3>Places to research</h3><p>Listed dark-sky sites; straight-line distances only. Check access, weather and transport before travelling.</p></div></div>{trips.length ? <div className="sky-rows">{trips.map(site => <article className="sky-row sky-trip" key={site.id}><IconTile name="pin"/><div><strong>{site.name}</strong><small>{Math.round(site.distanceKm)} km away</small></div><a className="sky-route" href={directionsUrl(site, city, 'transit')} target="_blank" rel="noreferrer">Plan route <Glyph name="arrow" size={16}/></a></article>)}</div> : <p className="sky-empty">No nearby site in our directory. This does not mean there are no local observing places.</p>}</div></details>
     </div>}
   </div>
 }
