@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import type { City } from '../lib/cities'
+import { cityLabel, type City } from '../lib/cities'
 import { curatedLocationMatches, searchLocations } from '../lib/locationSearch'
 
 interface LocationSearchInputProps {
@@ -18,30 +18,32 @@ export function LocationSearchInput({ id, value, onChange, onSelect, placeholder
 
   useEffect(() => {
     const query = value.trim()
-    if (query.length < 2) {
+    if (!open || query.length < 2) {
       setResults([])
       setLoading(false)
       return
     }
 
     const controller = new AbortController()
+    let active = true
     const fallback = curatedLocationMatches(query)
     setResults(fallback)
     setLoading(true)
     const timer = window.setTimeout(() => {
       searchLocations(query, controller.signal)
-        .then((matches) => setResults(matches.length > 0 ? matches : fallback))
+        .then((matches) => { if (active) setResults(matches.length > 0 ? matches : fallback) })
         .catch((error: unknown) => {
-          if (!(error instanceof DOMException && error.name === 'AbortError')) setResults(fallback)
+          if (active && !(error instanceof DOMException && error.name === 'AbortError')) setResults(fallback)
         })
-        .finally(() => setLoading(false))
+        .finally(() => { if (active) setLoading(false) })
     }, 250)
 
     return () => {
+      active = false
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [value])
+  }, [value, open])
 
   function choose(city: City) {
     onSelect(city)
@@ -95,11 +97,12 @@ export function LocationSearchInput({ id, value, onChange, onSelect, placeholder
             <button
               type="button"
               role="option"
+              aria-label={cityLabel(city)}
               key={`${city.lat}:${city.lon}`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(city)}
             >
-              <strong>{city.name}</strong>
+              <strong>{city.name}</strong>{' '}
               <span>{[city.admin1, city.country].filter(Boolean).join(', ') || `${city.lat.toFixed(2)}, ${city.lon.toFixed(2)}`}</span>
             </button>
           ))}

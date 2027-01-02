@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { createPortal } from 'react-dom'
+import { getManualCity, persistManualLocation } from '../lib/currentLocation'
+import { setWorkspaceValue } from '../lib/workspaceSync'
 import { cityLabel, type City } from '../lib/cities'
 import { LocationSearchInput } from '../components/LocationSearchInput'
 import { fetchViewingForecast, localDateKey, type ViewingForecast } from '../lib/weather'
 import { isMoonWaxingAt, moonIlluminationPctAt, moonPhaseNameAt } from '../lib/moonPhase'
 import { moonLitPath } from '../lib/moonDisc.mjs'
-import { buildPhotoTargets } from '../lib/photoPlanner'
+import { buildPhotoTargets, type PhotoGear } from '../lib/photoPlanner'
 import { directionsUrl, rankDarkSkySites } from '../lib/darkSky'
 import { zonedWallTimeToUtc } from '../lib/timeZone'
 import type { SkyBrightness } from '../../functions/api/landing-review/light-pollution'
@@ -38,8 +41,37 @@ function SkyglowScale({value}: {value:number}) {
 }
 
 function SkyReview() {
-  const [query, setQuery] = useState('')
-  const [city, setCity] = useState<City | null>(null)
+  const heroSearch = document.getElementById('hero-city-search')
+  const [photoGear,setPhotoGear] = useState<PhotoGear>('phone')
+  const [city, setCity] = useState<City | null>(() => getManualCity())
+  const [query, setQuery] = useState(() => city ? cityLabel(city) : '')
+  const chooseCity = (place: City) => {
+    persistManualLocation(place)
+    setWorkspaceValue('local','preference:location',place)
+    setForecast(null); setStatus('loading'); setBrightness(null); setBrightnessStatus('loading'); setCity(place); setQuery(cityLabel(place))
+    if(heroSearch) requestAnimationFrame(()=>document.getElementById('tonight')?.scrollIntoView({block:'start'}))
+  }
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (city || !(event.target instanceof Element)) return
+      const link = event.target.closest('a[href="#photo-opportunities"], a[data-city-focus]')
+      if (!link) return
+      event.preventDefault()
+      document.getElementById('sky-city')?.scrollIntoView({block:'center'})
+      document.getElementById('sky-city')?.focus({preventScroll:true})
+    }
+    document.addEventListener('click',onClick)
+    return () => document.removeEventListener('click',onClick)
+  },[city])
+  useEffect(()=>{
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      const saved = getManualCity()
+      setCity(saved);setQuery(saved?cityLabel(saved):'')
+    }
+    window.addEventListener('pageshow',restore)
+    return ()=>window.removeEventListener('pageshow',restore)
+  },[])
   const [forecast, setForecast] = useState<ViewingForecast | null>(null)
   const [status, setStatus] = useState<'idle'|'loading'|'ready'|'error'>('idle')
   const [retry, setRetry] = useState(0)
@@ -81,33 +113,44 @@ function SkyReview() {
   // Evening-date forecast and astronomy must describe the same night, even
   // when the visitor opens the preview before dawn in another timezone.
   const eveningStart = zone && localDate ? zonedWallTimeToUtc(Date.parse(localDate + 'T18:00:00Z'), zone) : null
-  const photoStart = eveningStart ? new Date(Math.max(now.getTime(), eveningStart.getTime())) : null
+  const photoStartMs = eveningStart ? Math.max(now.getTime(), eveningStart.getTime()) : null
   const moonTime = zone && localDate ? zonedWallTimeToUtc(Date.parse(localDate + 'T23:00:00Z'), zone) : null
   const moon = moonTime ? moonIlluminationPctAt(moonTime) : null
   const photos = useMemo(() => {
-    if (!city || !zone || !photoStart) return []
-    const times = [photoStart]
+    if (!city || !zone || photoStartMs === null) return []
+    const times = [new Date(photoStartMs)]
     const better = forecast?.days.find(day => day.date > (localDate ?? '') && day.cloudCoverPct < 40 && day.precipitationChancePct < 30)
     if (better) times.push(zonedWallTimeToUtc(Date.parse(better.date + 'T18:00:00Z'), zone))
-    return times.flatMap(time => buildPhotoTargets(city.lat, city.lon, time, zone, 'phone', moonIlluminationPctAt(time)).slice(0, 2))
-  }, [city, zone, photoStart?.getTime(), forecast, localDate])
+    return times.flatMap(time => buildPhotoTargets(city.lat, city.lon, time, zone, photoGear, moonIlluminationPctAt(time)).slice(0, 2))
+  }, [city, zone, photoStartMs, forecast, localDate, photoGear])
   const trips = city ? rankDarkSkySites(city.lat, city.lon, 2) : []
-  const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}).format(new Date(iso))
+  const timeLabel = (iso: string) => {
+    const date=new Date(iso)
+    const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(date))
+    return (hour<12?'After midnight · ':'Evening · ')+new Intl.DateTimeFormat(undefined,{timeZone:zone,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date)
+  }
   const datasetOlder = brightness ? (now.getUTCFullYear()-brightness.dataset.year)*12 + now.getUTCMonth()+1-brightness.dataset.month >= 12 : false
   const qualityNotes = brightness ? [...new Set([...brightness.quality.flags, ...(brightness.dataset.fallbackUsed && brightness.dataset.fallbackReason ? [brightness.dataset.fallbackReason] : [])])].map(note => note.replaceAll('_',' ')).join(', ') : ''
-  const modelNote = brightness?.bortleClass == null ? null : brightness.bortleClass >= 6 ? 'The model suggests bright urban skies. If the weather allows, start with the Moon or bright planets; choose a darker site for faint objects.' : brightness.bortleClass <= 3 ? 'The model suggests darker skies. With clear weather and little Moon glare, try fainter targets.' : 'The model suggests some skyglow. Start with bright objects and avoid nearby lights.'
-  const advice = tonight ? tonight.cloudCoverPct >= 70 || tonight.precipitationChancePct >= 50 ? 'Stay in and plan your next observation.' : tonight.cloudCoverPct >= 30 ? 'Look for a break in the clouds.' : 'Worth stepping outside tonight.' : 'Choose a city to find your sky.'
+  const modelNote = brightness?.bortleClass == null ? null : brightness.bortleClass >= 6 ? 'City lights hide faint objects. On a clear night, start with the Moon or bright planets.' : brightness.bortleClass <= 3 ? 'If the sky is clear and the Moon is dim, try fainter objects.' : 'Start with bright objects and find a spot away from streetlights.'
+  const advice = tonight ? tonight.cloudCoverPct >= 70 || tonight.precipitationChancePct >= 50 ? 'Plan indoors tonight.' : tonight.cloudCoverPct >= 30 ? 'Watch for gaps in the clouds.' : 'Go outside tonight.' : 'Choose a city to find your sky.'
   const cloudy = Boolean(tonight && (tonight.cloudCoverPct >= 70 || tonight.precipitationChancePct >= 50))
   const verdictTone = status !== 'ready' || !tonight ? 'unknown' : cloudy ? 'poor' : tonight.cloudCoverPct >= 30 ? 'mixed' : 'good'
+  const localCalendar = (date: string) => new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))
+  const groupedPhotos=new Map<string,typeof photos>()
+  for(const photo of photos){const group=groupedPhotos.get(photo.id)??[];if(!group.some(existing=>existing.bestTime===photo.bestTime))group.push(photo);groupedPhotos.set(photo.id,group)}
+  const photoTips = [...new Map(photos.map(photo=>[photo.howTo,photo.kind==='moon'?'Moon':photo.kind==='planet'?'Planets':photo.title])).entries()]
+  const clearer = forecast?.days.filter(day=>day.date>(localDate??'')&&day.cloudCoverPct<40).slice(0,2) ?? []
   const glowLabel = brightness?.bortleClass == null ? (brightnessStatus === 'loading' ? 'Checking…' : 'Unavailable') : brightness.bortleClass >= 6 ? 'Bright city sky' : brightness.bortleClass <= 3 ? 'Darker sky' : 'Some skyglow'
+  const searchControl=<label className="sky-city-label" htmlFor="sky-city">Town or city<div className="sky-search-wrap"><Glyph name="search" size={19}/><LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={chooseCity}/></div></label>
   return <div className="sky-review">
-    <div className="sky-header">
-      <div className="sky-header-intro"><IconTile name="spark"/><div><p className="sky-eyebrow">Your sky tonight</p><h2>{city ? city.name : 'Start where you are.'}</h2><p>{city && localDate ? new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday: "long", month: "long", day: "numeric"}).format(eveningStart!) + " evening" : "Search a city for real sky conditions."}</p></div></div>
-      <label htmlFor="sky-city">Town or city<div className="sky-search-wrap"><Glyph name="search" size={19}/><LocationSearchInput id="sky-city" value={query} onChange={setQuery} onSelect={place => { setForecast(null); setStatus('loading'); setBrightness(null); setBrightnessStatus('loading'); setCity(place); setQuery(cityLabel(place)) }} /></div></label>
+    {heroSearch && createPortal(<div className="sky-review sky-search-inline">{searchControl}</div>,heroSearch)}
+    <div className={heroSearch?"sky-header has-hero-search":"sky-header"}>
+      <div className="sky-header-intro"><IconTile name="spark"/><div><p className="sky-eyebrow">Your sky tonight</p><h2>{city ? city.name : 'Start where you are.'}</h2><p>{city && localDate ? new Intl.DateTimeFormat(undefined, {timeZone: zone, weekday: "long", month: "long", day: "numeric"}).format(eveningStart!) + " evening" : "Choose a city to see tonight’s sky."}</p></div></div>
+      {!heroSearch && searchControl}
     </div>
     {city && <div aria-live="polite" className="sky-result">
       <div className={'sky-verdict-card '+verdictTone}>
-        <div className="sky-verdict-copy"><IconTile name={cloudy ? 'cloud' : status === 'ready' && tonight ? 'spark' : 'sky'}/><div><p className="sky-eyebrow">Tonight’s recommendation</p><p className="sky-advice">{status === 'loading' ? 'Checking the forecast…' : status === 'error' ? 'Forecast unavailable. Check again before heading outside.' : tonight ? advice : 'No forecast available for this evening.'}</p>{modelNote && <p className="sky-model-note">{modelNote}</p>}</div></div>
+        <div className="sky-verdict-copy"><IconTile name={cloudy ? 'cloud' : status === 'ready' && tonight ? 'spark' : 'sky'}/><div><p className="sky-eyebrow">Tonight</p><p className="sky-advice">{status === 'loading' ? 'Checking the forecast…' : status === 'error' ? 'Forecast unavailable. Check again before heading outside.' : tonight ? advice : 'No forecast available for this evening.'}</p>{modelNote && <p className="sky-model-note">{modelNote}</p>}</div></div>
         <div className="sky-verdict-actions">{(status === 'error' || (status === 'ready' && !tonight)) && <button className="sky-retry" onClick={() => setRetry(value => value + 1)}>Retry forecast</button>}<a className="sky-primary" href={cloudy ? '/app/skills' : '/app/hub'}><Glyph name={cloudy?'book':'spark'} size={18}/>{cloudy ? 'Try a learning pathway' : 'Open the observing guide'}<Glyph name="arrow" size={18}/></a></div>
       </div>
       <div className="sky-widgets">
@@ -119,11 +162,13 @@ function SkyReview() {
           <details className="sky-model-details"><summary>What does this mean?</summary><small>{brightness.bortleClass != null ? 'Estimated Bortle '+brightness.bortleClass+' · ' : ''}{brightness.sqm != null ? brightness.sqm.toFixed(2)+' SQM (mag/arcsec²). ' : ''}Bortle 1 is darkest, 9 is brightest. Higher SQM means darker skies. This is a model, not a live measurement.</small><small>Quality: {brightness.quality.status}{qualityNotes ? ' · '+qualityNotes : ''}</small></details></> : <small>{brightnessStatus === 'limited' ? 'Provider limit reached. Try another time.' : brightnessStatus === 'loading' ? 'Checking the city skyglow model.' : 'No reliable model available. No estimate shown.'}</small>}
         </article>
       </div>
-      <section id="photo-opportunities" className="sky-panel"><div className="sky-section-head"><IconTile name="camera"/><div><h3>Photo opportunities</h3><p>Calculated positions from this evening onwards. Visibility depends on weather.</p></div></div>
-        {photos.length ? <div className="sky-rows">{photos.map(photo => <article className="sky-row" key={photo.id + photo.bestTime}><IconTile name={photo.kind==='moon'?'moon':'camera'}/><div><div className="sky-row-title"><strong>{photo.title}</strong><span><Glyph name="clock" size={14}/>{timeLabel(photo.bestTime)} · {photo.direction}</span></div><small>{photo.howTo}</small></div></article>)}</div> : <p className="sky-empty">No suitable target calculated.</p>}
-        {forecast && <p className="sky-next"><Glyph name="clock" size={16}/>{forecast.days.slice(1).filter(day=>day.cloudCoverPct<40).slice(0,2).map(day=>day.date).join(' · ') || 'No clearer evening in this forecast'} {forecast.days.slice(1).some(day=>day.cloudCoverPct<40) && '· clearer forecast evenings'}</p>}
+      <section id="photo-opportunities" className="sky-panel"><div className="sky-section-head"><IconTile name="camera"/><div><h3>Photo opportunities</h3><p>{cloudy ? 'The sky positions are calculated, but cloud may hide these targets. Try a clearer night.' : 'Calculated sky positions. Check the weather before heading out.'}</p></div></div>
+        <fieldset className="sky-gear" aria-label="Photography equipment"><legend>Your equipment</legend>{([['phone','Phone'],['phone_scope','Phone + telescope'],['smart_scope','Smart telescope']] as const).map(([gear,label])=><button type="button" key={gear} aria-pressed={photoGear===gear} onClick={()=>setPhotoGear(gear)}>{label}</button>)}</fieldset>
+        {groupedPhotos.size ? <div className="sky-rows">{[...groupedPhotos.values()].map(group=><article className="sky-row sky-photo-row" key={group[0].id}><strong>{group[0].title}</strong>{group.map((photo,index)=><div className="sky-photo-window" key={photo.bestTime}><span>{index>0?'Alternative: ':''}{timeLabel(photo.bestTime)}</span><small>{photo.direction}{photo.altitude!==null?' · '+Math.round(photo.altitude)+'° above horizon':''}</small></div>)}</article>)}</div> : <p className="sky-empty">No suitable target calculated.</p>}
+        {photoTips.length>0 && <details className="sky-photo-tips"><summary>Photography tips</summary>{photoTips.map(([tip,label])=><p key={tip}><strong>{label}</strong> {tip}</p>)}</details>}
+        {forecast && <p className="sky-next"><Glyph name="clock" size={16}/>{clearer.length ? 'Clearer evenings: '+clearer.map(day=>localCalendar(day.date)).join(' · ') : 'No clearer evening in this forecast'}</p>}
       </section>
-      <section className="sky-panel"><div className="sky-section-head"><IconTile name="pin"/><div><h3>Plan a sky trip</h3><p>Known observing sites near your city; approximate straight-line distance, not route conditions.</p></div></div>{trips.length ? <div className="sky-rows">{trips.map(site => <article className="sky-row sky-trip" key={site.id}><IconTile name="pin"/><div><strong>{site.name}</strong><small>{Math.round(site.distanceKm)} km away</small></div><a className="sky-route" href={directionsUrl(site, city, 'transit')} target="_blank" rel="noreferrer">Plan route <Glyph name="arrow" size={16}/></a></article>)}</div> : <p className="sky-empty">No nearby site in the curated directory. Try another city.</p>}</section>
+      <section className="sky-panel"><div className="sky-section-head"><IconTile name="pin"/><div><h3>Places to research</h3><p>Listed dark-sky sites; straight-line distances only. Check access, weather and transport before travelling.</p></div></div>{trips.length ? <div className="sky-rows">{trips.map(site => <article className="sky-row sky-trip" key={site.id}><IconTile name="pin"/><div><strong>{site.name}</strong><small>{Math.round(site.distanceKm)} km away</small></div><a className="sky-route" href={directionsUrl(site, city, 'transit')} target="_blank" rel="noreferrer">Plan route <Glyph name="arrow" size={16}/></a></article>)}</div> : <p className="sky-empty">No nearby site in our directory. This does not mean there are no local observing places.</p>}</section>
     </div>}
   </div>
 }

@@ -517,3 +517,9 @@ h1 { font-size:40px; line-height:1.15; letter-spacing:-1.5px; margin:0; font-wei
 @media(max-width:700px) { .meteor-facts { grid-template-columns:1fr; } .meteor-card { padding:15px; } }
 .meteor-open-detail,.meteor-back { display:inline-block; margin-top:14px; color:#eee; font-size:14px; }
 .meteor-cloud-note { color:#aaa; font-size:12px; }
+/* Shared observing-location handoff: a genuine 44px control, visually
+   related to the landing and native icon-led cards, without restyling Feed. */
+.document-tools > .workspace-location {display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:70%;padding:5px 10px;border:1px solid #ffffff22;border-radius:11px;background:#b8adf60b;color:#ebe8f2;text-align:left}
+.workspace-location svg {width:17px;height:17px;flex:none;color:#b8adf6}
+.workspace-location span:first-of-type {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-location span[aria-hidden] {flex:none;color:#b8adf6}
