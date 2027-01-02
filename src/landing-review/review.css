@@ -8,3 +8,5 @@
 .sky-widgets article{display:grid;gap:6px;padding:12px;border:1px solid currentColor}.sky-widgets strong{font-size:clamp(17px,3vw,27px)}.sky-widgets small,.sky-row small{font-size:12px;line-height:1.4}.sky-row{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid currentColor}
 .sky-review a{text-decoration:underline;text-underline-offset:3px;font-weight:600}.sky-review section{margin-top:18px}.sky-review button{cursor:pointer}
 @media(max-width:600px){.sky-header{grid-template-columns:1fr}.sky-widgets{grid-template-columns:1fr}.sky-widgets article{grid-template-columns:1fr auto}.sky-widgets small{grid-column:1/-1}}
+.sky-widgets article{min-width:0;overflow-wrap:anywhere}
+.sky-model-note{margin:10px 0;font-size:14px}
