@@ -14,6 +14,14 @@ test('guest feed without location does not present fallback targets or weather',
   await expect(page.getByRole('button',{name:'Choose a city'})).toBeVisible()
   await expect(page.getByRole('region',{name:'Daily observing focus'})).toHaveCount(0)
   await expect(page.getByRole('region',{name:"Tonight's scorecard"})).toHaveCount(0)
+  await page.goto('/app/dictionary')
+  await page.getByRole('searchbox',{name:'Search the Sky Dictionary'}).fill('Messier 31')
+  await page.getByRole('button',{name:/Andromeda Galaxy/}).click()
+  await expect(page.getByText('Choose a city to calculate a local viewing time.')).toBeVisible()
+  await page.getByRole('button',{name:'Add to Feed'}).click()
+  await page.goto('/app/hub')
+  await expect(page.getByRole('region',{name:'Saved targets',exact:true}).getByRole('button',{name:/Andromeda Galaxy/})).toBeVisible()
+  await expect(page.getByRole('region',{name:'Daily observing focus'})).toHaveCount(0)
 })
 
 test('landing city, equipment and real app handoff work for a fresh guest',async({page})=>{
