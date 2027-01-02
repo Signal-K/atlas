@@ -35,7 +35,7 @@ function offsetAt(date: Date, timeZone: string): number {
   return representedAsUtc - Math.floor(date.getTime() / 1000) * 1000
 }
 
-function zonedWallTimeToUtc(wallTimeMs: number, timeZone: string): Date {
+export function zonedWallTimeToUtc(wallTimeMs: number, timeZone: string): Date {
   let candidate = new Date(wallTimeMs)
   candidate = new Date(wallTimeMs - offsetAt(candidate, timeZone))
   return new Date(wallTimeMs - offsetAt(candidate, timeZone))
