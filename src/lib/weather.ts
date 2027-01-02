@@ -18,7 +18,7 @@ export interface ViewingForecast {
 
 // Open-Meteo: free, no API key, CORS-enabled for browser use.
 // https://open-meteo.com/en/docs
-export async function fetchViewingForecast(lat: number, lon: number, days = 7): Promise<ViewingForecast> {
+export async function fetchViewingForecast(lat: number, lon: number, days = 7, requireNightlyData = false): Promise<ViewingForecast> {
   const url = new URL('https://api.open-meteo.com/v1/forecast')
   url.searchParams.set('latitude', String(lat))
   url.searchParams.set('longitude', String(lon))
@@ -72,17 +72,18 @@ export async function fetchViewingForecast(lat: number, lon: number, days = 7): 
   function nightlyAverage(values: Array<number | null>, date: string): number | undefined {
     const nextDate = nextDateKey(date)
     const matching = values.filter((value, index) => {
-      if (typeof value !== 'number') return false
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false
       const timestamp = hourlyDates[index]
       const timestampDate = timestamp?.slice(0, 10)
       const hour = Number(timestamp?.slice(11, 13))
       return (timestampDate === date && hour >= 18) || (timestampDate === nextDate && hour < 6)
     }) as number[]
-    if (matching.length === 0) return undefined
+    if (matching.length === 0 || (requireNightlyData && matching.length < 11)) return undefined
     return matching.reduce((sum, value) => sum + value, 0) / matching.length
   }
 
-  const forecastDays: DailyViewingAdvisory[] = dates.slice(0, days).map((date, i) => {
+  const forecastDays: DailyViewingAdvisory[] = dates.slice(0, days).flatMap((date, i) => {
+    if (requireNightlyData && (nightlyAverage(hourlyCloud, date) === undefined || nightlyAverage(hourlyPrecipitation, date) === undefined)) return []
     // Keep the daily fields as a compatibility fallback for cached responses
     // and test fixtures created before hourly viewing-window data was added.
     const cloudCoverPct = nightlyAverage(hourlyCloud, date) ?? cloudCover[i] ?? 100

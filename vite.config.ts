@@ -52,6 +52,7 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      input: { main: "index.html", fieldJournal: "landing-review/index.html", observatory: "landing-review/B-observatory-programme.html", learning: "landing-review/C-learning-journey.html" },
       output: {
         // astronomy-engine is ~400KB on its own and is only reachable from
         // views that actually compute sky positions. Pinning it (and the

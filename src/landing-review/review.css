@@ -1,0 +1,95 @@
+/* Scoped landing preview, visually related to iOS Brand.brandCard/IconTile.
+   Editorial hero/photographs and concept-specific marketing remain untouched. */
+.functional-sky{
+  --sky-paper:#fffcf6;--sky-surface:#fffefa;--sky-fill:#f1f0e9;--sky-ink:#233731;--sky-muted:#56665e;--sky-line:#dce1d8;
+  --sky-accent:#276454;--sky-accent-soft:#e3eee6;--sky-button:#234741;--sky-button-ink:#fff;--sky-good:#276644;--sky-good-wash:#e6f0e3;--sky-mixed:#8c5d25;--sky-mixed-wash:#f4e9d7;
+  margin:16px 0 34px;color:var(--sky-ink)
+}
+[data-review-theme="observatory"] .functional-sky{
+  --sky-paper:#122331;--sky-surface:#182c3d;--sky-fill:#20394c;--sky-ink:#f5f1e8;--sky-muted:#bccbd3;--sky-line:#304b5c;
+  --sky-accent:#e8dab9;--sky-accent-soft:#293e47;--sky-button:#e8dab9;--sky-button-ink:#122431;--sky-good:#a9d6ad;--sky-good-wash:#203a38;--sky-mixed:#f1c88a;--sky-mixed-wash:#3c3830
+}
+[data-review-theme="learning"] .functional-sky{
+  --sky-paper:#fbfcfa;--sky-surface:#fff;--sky-fill:#edf3f4;--sky-ink:#18303c;--sky-muted:#4d6470;--sky-line:#d9e3e6;
+  --sky-accent:#246681;--sky-accent-soft:#e0eef3;--sky-button:#174d62;--sky-button-ink:#fff;--sky-good:#28694a;--sky-good-wash:#e8f1e8;--sky-mixed:#885d2c;--sky-mixed-wash:#f4e8d5
+}
+.sky-review{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;background:var(--sky-paper);border:1px solid var(--sky-line);border-radius:20px;padding:clamp(15px,2.5vw,28px);box-shadow:0 5px 22px #00000007}
+.sky-review p{color:var(--sky-muted);line-height:1.45}
+.sky-review h2{font:650 clamp(22px,3vw,32px)/1.2 system-ui,-apple-system,sans-serif;letter-spacing:-.7px;margin:3px 0}
+.sky-review h3{font:650 19px/1.25 system-ui,-apple-system,sans-serif;letter-spacing:-.3px;margin:0 0 3px}
+.sky-review .sky-eyebrow{color:var(--sky-accent);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.sky-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.85fr);gap:20px;align-items:start}
+.sky-header-intro,.sky-section-head,.sky-verdict-copy{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.sky-header-intro>.sky-icon{width:44px;height:44px;flex:0 0 44px}
+.sky-icon{display:inline-flex;flex:0 0 34px;width:34px;height:34px;align-items:center;justify-content:center;border-radius:10px;color:var(--sky-accent);background:var(--sky-accent-soft)}
+.sky-icon svg{max-width:65%;height:auto}
+.sky-header label{display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--sky-ink);min-width:0}
+.sky-search-wrap{position:relative;min-width:0}.sky-search-wrap>svg{position:absolute;left:13px;top:14px;z-index:1;color:var(--sky-muted);pointer-events:none}
+.sky-review .location-search{position:relative;min-width:0}
+.sky-review input,.sky-review button{font:inherit;color:inherit;border:1px solid var(--sky-line);border-radius:12px;background:var(--sky-surface);min-height:46px}
+.sky-review input{width:100%;padding:11px 49px 11px 40px;appearance:none;font-size:16px;font-weight:450}
+.sky-review input::-webkit-search-cancel-button{display:none}
+.sky-review .location-search-clear{position:absolute;right:1px;top:1px;width:44px;height:44px;min-height:44px;border:0;background:transparent;padding:0;font-size:22px}
+.sky-review :where(button,a,input,summary):focus-visible{outline:2px solid var(--sky-accent);outline-offset:3px}
+.sky-review .location-search-popover{position:absolute;z-index:10;top:calc(100% + 6px);width:100%;background:var(--sky-surface);color:var(--sky-ink);border:1px solid var(--sky-line);border-radius:13px;box-shadow:0 12px 28px #0003;max-height:260px;overflow:auto;padding:5px}
+.sky-review .location-search-popover button{display:block;width:100%;min-height:44px;text-align:left;border:0;border-radius:8px;background:transparent;padding:9px 11px;cursor:pointer}
+.sky-review .location-search-popover button:hover{background:var(--sky-fill)}.sky-review .location-search-popover small{display:block;color:var(--sky-muted)}
+.sky-result{display:grid;gap:13px;margin-top:19px}
+.sky-verdict-card{display:flex;justify-content:space-between;align-items:center;gap:17px;padding:16px;border:1px solid var(--sky-line);border-radius:14px;background:var(--sky-surface)}
+.sky-verdict-card.good{background:var(--sky-good-wash)}.sky-verdict-card.good .sky-eyebrow,.sky-verdict-card.good .sky-icon{color:var(--sky-good)}
+.sky-verdict-card.poor,.sky-verdict-card.mixed{background:var(--sky-mixed-wash)}.sky-verdict-card.poor .sky-eyebrow,.sky-verdict-card.mixed .sky-eyebrow{color:var(--sky-mixed)}
+.sky-verdict-copy>.sky-icon{flex:0 0 39px;width:39px;height:39px;background:var(--sky-surface)}
+.sky-review .sky-advice{color:var(--sky-ink);font-size:clamp(17px,2.3vw,23px);font-weight:650;line-height:1.22;margin:4px 0}
+.sky-review .sky-model-note{font-size:13px;margin:5px 0 0;max-width:52ch}
+.sky-verdict-actions{display:grid;gap:8px;flex:none}
+.sky-review .sky-primary,.sky-review .sky-route{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:11px;font-size:13px;font-weight:700;text-decoration:none;padding:9px 12px}
+.sky-review .sky-primary{background:var(--sky-button);color:var(--sky-button-ink)}
+.sky-review .sky-primary:hover,.sky-review .sky-route:hover{filter:brightness(1.1)}
+.sky-review .sky-retry{padding:8px 12px;cursor:pointer}.sky-review button{cursor:pointer}
+.sky-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sky-widgets article{display:flex;flex-direction:column;gap:7px;padding:15px;background:var(--sky-surface);border:1px solid var(--sky-line);border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.metric-label{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650}.metric-label .sky-icon{width:30px;height:30px;flex-basis:30px;border-radius:9px}
+.metric-value{display:flex;align-items:center;gap:12px;min-height:53px;justify-content:space-between;min-width:0}.metric-value strong{font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-1.2px;line-height:1.05;font-variant-numeric:tabular-nums}
+.glow-value{flex-wrap:wrap;justify-content:flex-start;gap:7px}.glow-value strong{font-size:clamp(20px,2.5vw,27px);letter-spacing:-.65px}
+.sky-widgets small,.sky-row small{display:block;font-size:12px;line-height:1.45;color:var(--sky-muted)}
+.cloud-track{height:8px;width:42%;max-width:90px;border-radius:999px;background:var(--sky-fill);border:1px solid var(--sky-line);overflow:hidden}.cloud-track i{height:100%;display:block;background:var(--sky-accent);border-radius:999px}
+.moon-readout{height:49px;width:49px;flex:0 0 49px}
+.skyglow-scale{display:flex;gap:3px;align-items:center;min-width:75px}.skyglow-scale span{display:block;width:7px;height:10px;border-radius:3px;background:var(--sky-fill);border:1px solid var(--sky-line)}.skyglow-scale .selected{background:var(--sky-accent);border-color:var(--sky-accent);height:15px}
+.sky-credit{color:var(--sky-accent);text-decoration:underline;text-underline-offset:2px;font-weight:600;display:inline-block;min-height:0;padding:3px 0}
+.sky-model-details{border-top:1px solid var(--sky-line);margin-top:2px}.sky-model-details summary{display:flex;align-items:center;gap:5px;min-height:44px;font-size:12px;cursor:pointer;color:var(--sky-accent);font-weight:650;list-style:none}.sky-model-details summary::after{content:"+";margin-left:auto;font-size:18px}.sky-model-details[open] summary::after{content:"−"}
+.sky-panel{padding:15px;background:var(--sky-surface);border:1px solid var(--sky-line);border-radius:14px}
+.sky-section-head p{font-size:13px;line-height:1.4}.sky-section-head{align-items:center;margin-bottom:11px}
+.sky-rows{display:grid;gap:0}.sky-row{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:10px;padding:11px 0;border-top:1px solid var(--sky-line);min-width:0}.sky-row-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px}.sky-row strong{font-size:15px;font-weight:650;line-height:1.3}.sky-row-title span{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--sky-muted);background:var(--sky-fill);border-radius:7px;padding:3px 6px}
+.sky-trip{grid-template-columns:34px minmax(0,1fr) auto;align-items:center}.sky-review .sky-route{color:var(--sky-accent);background:var(--sky-fill);white-space:nowrap}
+.sky-review .sky-next{display:flex;align-items:center;gap:7px;padding:9px 11px;background:var(--sky-good-wash);color:var(--sky-good);font-size:12px;border-radius:9px;margin-top:8px}.sky-next svg{flex:none}.sky-empty{font-size:13px}
+@media(max-width:760px){.sky-header{grid-template-columns:1fr;gap:15px}.sky-verdict-card{flex-direction:column;align-items:stretch;gap:12px}.sky-verdict-actions{width:100%}.sky-widgets{grid-template-columns:1fr}.sky-widgets article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:7px 10px}.metric-value{justify-content:flex-end;min-height:44px}.glow-value{justify-content:flex-end;text-align:right}.sky-widgets small,.sky-model-details{grid-column:1/-1}.sky-widgets .metric-value strong{font-size:24px}.sky-widgets .glow-value strong{font-size:19px}.moon-readout{width:42px;height:42px;flex-basis:42px}.sky-trip{grid-template-columns:34px minmax(0,1fr)}.sky-trip .sky-route{grid-column:2;justify-self:start}.sky-panel{padding:13px}.sky-review .sky-primary{font-size:14px}}
+@media(max-width:360px){.sky-review{padding:11px}.sky-widgets article{padding:12px;grid-template-columns:minmax(85px,1fr) minmax(0,1.1fr)}.glow-value .skyglow-scale{display:none}.sky-header-intro,.sky-section-head,.sky-verdict-copy{gap:9px}}
+/* Quiet editorial rhythm: one verdict, compact metrics, simple lists. */
+.sky-review .sky-eyebrow{text-transform:none;letter-spacing:.15px;font-size:12px}
+.sky-verdict-card{border:0;border-radius:14px}
+.sky-verdict-copy>.sky-icon{background:transparent}
+.sky-review .sky-model-note{max-width:70ch}
+.sky-widgets article{box-shadow:0 2px 7px #00000003}
+.sky-photo-row{grid-template-columns:1fr;padding:10px 0}
+.sky-row-title{justify-content:space-between;gap:5px 9px}
+.sky-row-title span{background:none;border-radius:0;padding:0;font-variant-numeric:tabular-nums}
+.sky-photo-tips{border-top:1px solid var(--sky-line)}
+.sky-photo-tips summary{min-height:44px;display:flex;align-items:center;font-size:13px;color:var(--sky-accent);font-weight:600;cursor:pointer;list-style:none}
+.sky-photo-tips summary::after{content:"+";margin-left:auto;font-size:18px}
+.sky-photo-tips[open] summary::after{content:"−"}
+.sky-photo-tips p{font-size:13px;padding:4px 0 9px}
+.sky-review .location-search-popover button span{display:block;font-size:12px;color:var(--sky-muted)}
+.sky-review .sky-next{background:transparent;color:var(--sky-accent);padding:5px 0}
+@media(min-width:761px){.sky-panel{padding:18px 15px}.sky-widgets article{padding:15px 16px}}
+.sky-hero-search{margin:16px 0 12px}
+.sky-search-inline{padding:0;border:0;border-radius:0;background:none;box-shadow:none;max-width:440px}
+.sky-city-label{display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--sky-ink);min-width:0}
+.sky-header.has-hero-search{grid-template-columns:1fr}
+.sky-review .sky-gear{border:0;padding:0;margin:9px 0 12px;display:flex;gap:6px;flex-wrap:wrap}
+.sky-gear legend{font-size:12px;font-weight:650;color:var(--sky-muted);margin-bottom:5px}
+.sky-review .sky-gear button{padding:8px 11px;min-height:44px;font-size:12px}
+.sky-review .sky-gear button[aria-pressed=true]{background:var(--sky-button);color:var(--sky-button-ink);border-color:var(--sky-button)}
+.sky-photo-window{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--sky-muted)}
+.sky-photo-row{gap:5px}.sky-photo-window small{font-size:12px}
+.moon-preview-lesson ol{padding-left:22px;margin:12px 0}.moon-preview-lesson li{margin:8px 0;line-height:1.5}
+.moon-preview-lesson .sky-primary{margin:10px 0}.moon-preview-lesson .lesson-note{font-size:12px}

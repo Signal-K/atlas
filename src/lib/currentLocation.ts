@@ -37,7 +37,7 @@ export const LOCATION_ESTABLISHED_KEY = 'atlas-location-established'
 // codebase already has Melbourne-specific content (melbourne-night-sky.mjs).
 const DEFAULT_CITY: City = CITIES.find((city) => city.name === 'Melbourne') ?? CITIES[0]
 
-function getManualCity(): City | null {
+export function getManualCity(): City | null {
   const stored = localStorage.getItem(MANUAL_LOCATION_KEY)
   if (!stored) return null
   try {
@@ -53,6 +53,15 @@ function getManualCity(): City | null {
     // Legacy installs stored only the curated city name.
   }
   return CITIES.find((city) => city.name === stored) ?? null
+}
+
+// The same local preference is used by the landing and app. Keep the
+// handoff free of query-string coordinates and account writes.
+export function persistManualLocation(city: City | null) {
+  if (city) {
+    localStorage.setItem(MANUAL_LOCATION_KEY, JSON.stringify(city))
+    localStorage.setItem(LOCATION_ESTABLISHED_KEY, '1')
+  } else localStorage.removeItem(MANUAL_LOCATION_KEY)
 }
 
 export function useCurrentLocation(geo: ReturnType<typeof useLocationSeed>) {
@@ -71,12 +80,7 @@ export function useCurrentLocation(geo: ReturnType<typeof useLocationSeed>) {
 
   const setManualLocation = useCallback((city: City | null) => {
     setManualCityState(city)
-    if (city) {
-      localStorage.setItem(MANUAL_LOCATION_KEY, JSON.stringify(city))
-      localStorage.setItem(LOCATION_ESTABLISHED_KEY, '1')
-    } else {
-      localStorage.removeItem(MANUAL_LOCATION_KEY)
-    }
+    persistManualLocation(city)
   }, [])
 
   useEffect(() => {
