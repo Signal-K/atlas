@@ -11,7 +11,7 @@ import { moonLitPath } from '../lib/moonDisc.mjs'
 import { buildPhotoTargets, type PhotoGear } from '../lib/photoPlanner'
 import { directionsUrl, rankDarkSkySites } from '../lib/darkSky'
 import { zonedWallTimeToUtc } from '../lib/timeZone'
-import type { SkyBrightness } from '../../functions/api/landing-review/light-pollution'
+import { fetchSkyglow, type SkyBrightness } from '../lib/skyglow'
 import './review.css'
 
 
@@ -82,16 +82,9 @@ function SkyReview() {
     const controller = new AbortController()
     let active = true
     setBrightness(null); setBrightnessStatus('loading')
-    const params = new URLSearchParams({lat: String(city.lat), lng: String(city.lon)})
-    fetch('/api/landing-review/light-pollution?' + params, {headers: {'x-atlas-preview':'1'}, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)])})
-      .then(async response => {
-        if (!active) return
-        if (!response.ok) { setBrightnessStatus(response.status === 429 ? 'limited' : 'unavailable'); return }
-        const data = await response.json() as SkyBrightness
-        if (!active) return
-        if (!data.dataset || !data.quality || (data.sqm !== null && !Number.isFinite(data.sqm))) throw new Error('Invalid model')
-        setBrightness(data); setBrightnessStatus('ready')
-      }).catch(() => { if (active) setBrightnessStatus('unavailable') })
+    fetchSkyglow(city.lat, city.lon, controller.signal)
+      .then(data => { if (active) { setBrightness(data); setBrightnessStatus('ready') } })
+      .catch(error => { if (active) setBrightnessStatus(error.message === 'limited' ? 'limited' : 'unavailable') })
     return () => { active = false; controller.abort() }
   }, [city])
   useEffect(() => {

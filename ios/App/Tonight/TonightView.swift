@@ -26,6 +26,8 @@ struct TonightView: View {
     @State private var showTimeline = false
     @State private var showMeteorShowers = false
     @State private var showTonightTargets = false
+    @State private var skyglow: SkyglowReading?
+    @State private var skyglowStatus = "Checking…"
 
     var body: some View {
         NavigationStack {
@@ -53,6 +55,21 @@ struct TonightView: View {
                     applyPendingRoute(proxy)
                 }
                 .onChange(of: router.changeToken) { _, _ in applyPendingRoute(proxy) }
+            }
+        }
+        .task(id: skyglowLocationKey) {
+            skyglow = nil
+            skyglowStatus = "Checking…"
+            guard let place = model.place, !place.isFallback else { return }
+            let key = skyglowLocationKey
+            do {
+                let result = try await SkyglowClient(baseURL: Config.pocketBaseURL).reading(latitude: place.latitude, longitude: place.longitude)
+                guard !Task.isCancelled, key == skyglowLocationKey else { return }
+                skyglow = result
+                skyglowStatus = result.label
+            } catch {
+                guard !Task.isCancelled, key == skyglowLocationKey else { return }
+                skyglowStatus = (error as? SkyglowError) == .limited ? "Provider limit reached" : "Unavailable"
             }
         }
         .task(id: refreshKey) { if scenePhase == .active { await reload() } }
@@ -125,6 +142,39 @@ struct TonightView: View {
         AlertRefresh.schedule()
     }
 
+    private var skyglowLocationKey: String {
+        guard let place = model.place, !place.isFallback else { return "unknown" }
+        return "\(place.latitude),\(place.longitude)"
+    }
+
+    private var skyglowCard: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label("Light pollution", systemImage: "sparkles").font(.subheadline).foregroundStyle(Brand.muted)
+            Text(skyglowStatus).font(.headline).foregroundStyle(Brand.ink)
+            Text(skyglow?.advice ?? (skyglowStatus == "Checking…" ? "Checking the skyglow model." : "No reliable estimate available."))
+                .font(.subheadline).foregroundStyle(Brand.muted)
+            if let reading = skyglow {
+                Text("Modeled skyglow · \(reading.dataset.year)-\(String(format: "%02d", reading.dataset.month)) · \(reading.quality.coverageVerified ? "coverage verified" : "coverage unverified")" + (reading.dataset.fallbackUsed ? " · earlier fallback" : ""))
+                    .font(.caption).foregroundStyle(Brand.muted)
+                DisclosureGroup("What does this mean?") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if reading.isReliable, let bortle = reading.bortleClass, let sqm = reading.sqm {
+                            Text("Estimated Bortle \(bortle) · \(String(format: "%.2f", sqm)) SQM (mag/arcsec²).")
+                        }
+                        Text("Bortle 1 is darkest, 9 brightest. Higher SQM means darker skies. A model, not a live measurement.")
+                        Text("Quality: " + ([reading.quality.status] + reading.quality.flags).joined(separator: ", "))
+                    }.font(.caption).foregroundStyle(Brand.muted)
+                }.font(.subheadline)
+            }
+            Link("Light Pollution Data by DarkSkySites.com", destination: URL(string: "https://www.darkskysites.com/")!)
+                .font(.caption)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.surface, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.bottom, 12)
+        .accessibilityIdentifier("skyglow-card")
+    }
+
     private var refreshKey: String {
         "\(scenePhase):\(session.userID ?? "guest"):\(skyPass.isEntitled):\(session.offlineSkyPassEligible)"
     }
@@ -186,6 +236,7 @@ struct TonightView: View {
         Color.clear.frame(height: 0).id("tonight")
         checkInSection(plan)
         VerdictCard(plan: plan, weatherProblem: model.weatherProblem).feedEntrance()
+        if model.place?.isFallback == false { skyglowCard }
         SavedSkyTargetsSection(tonight: model, savedTargets: savedTargets, accountID: session.userID,
                                extended: showAllTargets || showAllUpcoming)
         bestShotSection(plan)

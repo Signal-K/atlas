@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route => route.abort())
   await page.route('**/v1/forecast**', route => route.fulfill({ json: { timezone: 'Europe/Tallinn', daily: { time: [new Date().toISOString().slice(0, 10)], cloud_cover_mean: [22], precipitation_probability_mean: [7] } } }))
   await page.goto('/app/hub')
-  await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Feed|Tonight)$/ })).toBeVisible()
   await page.evaluate(async () => {
     const { db } = await import('/src/lib/db.ts')
     await db.skyEvents.put({ id: 'workspace-meteor', kind: 'meteor_shower', target: 'perseids', title: 'An evening of shooting stars', description: 'Find a dark spot and give your eyes time to adjust.', startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 86400000).toISOString(), updatedAt: new Date().toISOString() })
@@ -17,9 +17,8 @@ test.beforeEach(async ({ page }) => {
 async function navigatePrimary(page: import('@playwright/test').Page, name: string) {
   const mobile = page.getByRole('navigation', { name: 'Primary mobile' })
   if (await mobile.isVisible()) {
-    const toggle = mobile.locator('.mobile-menu-toggle')
-    if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
-    await mobile.getByRole('link', { name, exact: true }).click()
+    const label = ({ 'Feed': 'Tonight', 'Dictionary': 'Sky Guide', 'Skills tree': 'Learn' } as Record<string, string>)[name] ?? name
+    await mobile.getByRole('link', { name: label, exact: true }).click()
     return
   }
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true }).click()
@@ -56,7 +55,6 @@ test('collections open a filtered feed and search narrows the results', async ({
 test('journal saves a real local entry and the layout works on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const mobileNavigation = page.getByRole('navigation', { name: 'Primary mobile' })
-  await mobileNavigation.getByRole('button', { name: 'Menu' }).click()
   await mobileNavigation.getByRole('link', { name: 'Journal', exact: true }).click()
   await page.getByRole('button', { name: 'Add entry' }).click()
   const dialog = page.getByRole('dialog', { name: 'New journal entry' })
@@ -70,8 +68,7 @@ test('journal saves a real local entry and the layout works on mobile', async ({
   await page.goto('/app/history')
   await expect(page).toHaveURL(/\/app\/journal$/)
   await expect(page.getByRole('heading', { name: 'Moon over Tallinn' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Primary mobile' }).getByRole('button').click()
-  await page.getByRole('navigation', { name: 'Primary mobile' }).getByRole('link', { name: 'Skills tree' }).click()
+  await page.getByRole('navigation', { name: 'Primary mobile' }).getByRole('link', { name: 'Learn' }).click()
   await expect(page.locator('.skill-node').first()).toContainText('Experienced')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
@@ -130,36 +127,24 @@ test('sidebar collapse persists and the feed shows source metrics with equipment
 
 test('mobile navigation is labeled, keyboard accessible, and full width at the responsive breakpoints', async ({ page }) => {
   const mobileNavigation = page.getByRole('navigation', { name: 'Primary mobile' })
-  const menuButton = mobileNavigation.locator('.mobile-menu-toggle')
-  const menuPanel = mobileNavigation.locator('#mobile-primary-links')
-
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(mobileNavigation).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeHidden()
   await expect(page.locator('.workspace-rail')).toBeHidden()
-  await menuButton.click()
-  await expect(menuButton).toHaveAttribute('aria-expanded', 'true')
-  await expect(menuPanel).toBeVisible()
-  const feedLink = menuPanel.getByRole('link', { name: 'Feed', exact: true })
+  await expect(mobileNavigation.getByRole('link')).toHaveCount(5)
+  const feedLink = mobileNavigation.getByRole('link', { name: 'Tonight', exact: true })
   await expect(feedLink).toHaveAttribute('aria-current', 'page')
-  await expect(feedLink).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(menuPanel).toBeHidden()
-  await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
-  await expect(menuButton).toBeFocused()
-
-  await menuButton.click()
-  await menuPanel.getByRole('link', { name: 'Journal', exact: true }).click()
+  const journalLink = mobileNavigation.getByRole('link', { name: 'Journal', exact: true })
+  await journalLink.focus()
+  await expect(journalLink).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/app\/journal$/)
   await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible()
-  await expect(menuPanel).toBeHidden()
-  await expect(mobileNavigation.getByRole('button', { name: 'Menu' })).toBeFocused()
-  await mobileNavigation.getByRole('button', { name: 'Menu' }).click()
-  await expect(menuPanel.getByRole('link', { name: 'Journal', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(journalLink).toHaveAttribute('aria-current', 'page')
   await page.goBack()
   await expect(page).toHaveURL(/\/app\/hub$/)
-  await expect(page.getByRole('heading', { name: 'Feed', exact: true })).toBeVisible()
-  await expect(menuPanel).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Tonight', exact: true })).toBeVisible()
+  await expect(feedLink).toHaveAttribute('aria-current', 'page')
 
   for (const width of [320, 390, 768, 900, 901, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 })

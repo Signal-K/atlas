@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test'
+
+test('guest feed asks for an observing location instead of showing placeholder weather and targets', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Keep the no-location journey deterministic, including geolocation denial.
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (_: unknown, reject: (reason: unknown) => void) => reject({ code: 1 }) } })
+  })
+  await page.route('**/api/**', route => route.abort())
+  // Normal navigation is the successful catalogue path. Failed refresh is
+  // separately covered by journal-sync.spec.ts.
+  await page.route('**/api/collections/sky_events/records**', route => route.fulfill({ json: {items: [], page: 1, perPage: 500, totalPages: 1, totalItems: 0} }))
+  await page.route('**/geocoding-api.open-meteo.com/v1/search**', route => route.fulfill({ json: { results: [{ name: 'London', latitude: 51.5074, longitude: -0.1278, country: 'United Kingdom', timezone: 'Europe/London' }] } }))
+  await page.route('**/v1/forecast**', route => route.fulfill({ json: { timezone: 'Europe/London', daily: { time: [], cloud_cover_mean: [], precipitation_probability_mean: [] } } }))
+  await page.goto('/app/hub')
+  await expect(page.getByRole('heading', { name: /^(Feed|Tonight)$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Location not set' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Daily observing focus' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: "Tonight's sky" })).toHaveCount(0)
+  await expect(page.locator('#feed-more')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Choose observing location' }).click()
+  const picker = page.getByRole('dialog', { name: 'Your location' })
+  await picker.getByRole('searchbox', { name: 'Search worldwide' }).fill('London')
+  await picker.getByRole('button', { name: /London.*United Kingdom/ }).click()
+  await expect(picker).not.toBeVisible()
+  await expect(page.getByRole('region', { name: 'Daily observing focus' })).toBeVisible()
+  await expect(page.getByRole('region', { name: "Tonight's sky" })).toBeVisible()
+  await expect(page.locator('#feed-more')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose observing location' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Daily observing focus' })).toBeVisible()
+  const focus = page.getByRole('region', { name: 'Daily observing focus' })
+  const pick = await focus.getByRole('heading', { level: 3 }).innerText()
+  await focus.getByRole('button', { name: 'View target details' }).click()
+  const detail = page.getByRole('dialog', { name: pick })
+  await detail.getByText('How to find a target in the sky').click()
+  await expect(detail.getByText('Azimuth', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: 'Look up in Sky Guide' }).click()
+  await expect(page).toHaveURL(/\/app\/dictionary\?target=/)
+  await expect(page.getByRole('searchbox', { name: 'Search the Sky Dictionary' })).toHaveValue(pick)
+  const result = page.getByRole('region', { name: 'Sky objects' }).getByRole('button', { name: new RegExp(pick) }).first()
+  await expect(result).toBeVisible()
+  await result.click()
+  await expect(page.getByRole('dialog', { name: pick }).getByText('Minimum equipment')).toBeVisible()
+  await page.getByRole('dialog', { name: pick }).getByRole('button', { name: 'Close' }).click()
+  const mobile = page.getByRole('navigation', { name: 'Primary mobile' })
+  if (await mobile.isVisible()) {
+    await mobile.getByRole('link', { name: 'Learn', exact: true }).click()
+    await expect(page).toHaveURL(/\/app\/skills$/)
+    await mobile.getByRole('link', { name: 'Tonight', exact: true }).click()
+    await expect(focus).toBeVisible()
+    const viewport = page.viewportSize()!
+    const card = await focus.boundingBox()
+    const nav = await mobile.boundingBox()
+    expect(card!.y).toBeLessThan(viewport.height * .30)
+    expect(card!.y + card!.height).toBeLessThan(nav!.y)
+    await expect(page.getByRole('region', { name: "Tonight's scorecard" })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  } else {
+    await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible()
+  }
+})

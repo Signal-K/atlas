@@ -1,17 +1,13 @@
-import { atlasBillingFetch } from './pocketbase'
+import { atlasBillingFetch, pb } from './pocketbase'
 
-// Static fallback checkout link (created via Polar -- product id
-// 1bf30516-1449-4b67-8fdb-c5616d5d4232, org "Landnam Ventures"). Used only
-// if the dynamic checkout below fails or is unreachable, so the paywall CTA
-// has some working link rather than nothing. Leave blank to no-op the CTA
-// entirely once the dynamic route is confirmed working.
-export const POLAR_CHECKOUT_URL = import.meta.env.VITE_POLAR_CHECKOUT_URL as string | undefined
-
-// Starts a Polar checkout session server-side, prefilled with the signed-in
-// user's email, and returns its hosted checkout URL. Requires an
-// authenticated PocketBase session -- callers must only invoke this for a
-// signed-in user. The shared PocketBase backend owns the checkout route.
 export async function startPolarCheckout(): Promise<string> {
+  const account = pb.authStore.record?.id
+  if (!account || !pb.authStore.isValid) throw new Error('Sign in first')
   const res = await atlasBillingFetch<{ url: string }>('/checkout/polar', { method: 'POST' })
+  if (pb.authStore.record?.id !== account || !pb.authStore.isValid) throw new Error('Account changed')
+  // A checkout flag has no authority. This non-secret owner marker only
+  // allows the existing reconciliation endpoint to be retried after return.
+  if (new URL(res.url).protocol !== 'https:') throw new Error('Invalid checkout URL')
+  try { sessionStorage.setItem('atlas-pending-polar', account) } catch { /* blocked storage */ }
   return res.url
 }

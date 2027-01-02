@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ClientResponseError } from 'pocketbase'
-import { pb, atlasBillingFetch } from './pocketbase'
+import PocketBase, { BaseAuthStore, ClientResponseError } from 'pocketbase'
+import { pb, pocketBaseUrl, atlasBillingFetch } from './pocketbase'
 import { trackEvent } from './analytics'
 import { reconcileAllowed, recordReconcileFailure, recordReconcileSuccess } from './reconcileBackoff.mjs'
 import { ONBOARDING_VERSION, clearOnboardingAnswers, getOnboardingAnswers } from './onboarding'
 
 const entitlementListeners = new Set<() => void>()
 let entitlementRefreshCount = 0
-let entitlementRefreshPromise: Promise<AuthUser | null> | null = null
+let entitlementRefreshPromise: { token: string; account: string; promise: Promise<AuthUser | null> } | null = null
 let christmasGrant: { account: string; expiresAt: number } | null = null
 let christmasGrantExpiryTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -180,6 +180,7 @@ export function useAuth() {
 }
 
 export function signOut(): void {
+  try { sessionStorage.removeItem("atlas-pending-polar") } catch { /* blocked storage */ }
   pb.authStore.clear()
 }
 
@@ -228,79 +229,86 @@ export function refreshEntitlement({ force = false }: { force?: boolean } = {}):
   // suspending/reordering those duplicate requests. One shared in-flight
   // request means the auth store gets one authoritative result, rather than
   // a late stale auth-refresh racing a successful Polar reconciliation.
-  if (entitlementRefreshPromise) return entitlementRefreshPromise
+  const token = pb.authStore.token
+  const accountId = pb.authStore.record?.id ?? ''
+  if (!accountId) return Promise.resolve(null)
+  if (entitlementRefreshPromise?.token === token && entitlementRefreshPromise.account === accountId) return entitlementRefreshPromise.promise
   entitlementRefreshCount += 1
   notifyEntitlementListeners()
+  const unchanged = () => pb.authStore.token === token && pb.authStore.record?.id === accountId
   const refresh = (async (): Promise<AuthUser | null> => {
-    let reconciledAsEntitled = false
-    // Reconciliation is best-effort and re-armed on every focus/visibility
-    // change, so a persistently failing billing service (offline device, a
-    // 401 from an expired token) was retried -- and reported -- on every tab
-    // switch: 17 failures from one user in four days. After a failure, skip
-    // it for a few minutes; authRefresh below still runs every time.
-    // Routine app boot/focus only needs the billing service for an account
-    // that already has Sky Pass. A free account's entitlement can only
-    // change through the post-checkout force path; PocketBase authRefresh
-    // below still runs for everyone and picks up a completed webhook.
-    const shouldReconcile = force || pb.authStore.record?.entitled === true
+    let authoritative: boolean | undefined
+    let reconciliationFailed = false
+    const oldEntitled = pb.authStore.record?.entitled === true
+    const shouldReconcile = force || oldEntitled
     const storage = reconcileStorage()
-    const accountId = pb.authStore.record?.id ?? ''
-    // An offline device cannot reach billing: skip rather than record a
-    // failure that only reflects connectivity.
     const canReconcile = navigator.onLine !== false && (!storage || reconcileAllowed(storage, accountId, Date.now()))
     if (shouldReconcile && canReconcile) {
       try {
-        // Webhooks are the fast path, but reconciliation makes paid access
-        // self-healing if Polar's asynchronous delivery was missed or delayed.
         const result = await atlasBillingFetch<{ entitled?: boolean }>('/entitlement/polar/refresh', { method: 'POST' })
-        reconciledAsEntitled = result.entitled === true
+        if (typeof result.entitled !== 'boolean') throw new Error('Invalid entitlement response')
+        if (!unchanged()) return null
+        authoritative = result.entitled
         if (storage) recordReconcileSuccess(storage)
       } catch (err) {
+        if (!unchanged()) return null
+        reconciliationFailed = true
         const failures = storage ? recordReconcileFailure(storage, accountId, Date.now()).failures : 1
-        // Best-effort. authRefresh below still picks up a webhook-applied change.
         trackEvent('sync_failed', { stage: 'entitlement_reconcile', error: String(err), attempt: failures })
       }
     }
+    if (!unchanged()) return null
+    // The SDK's authRefresh mutates its auth store before returning. Use an
+    // isolated store so a late response can never restore a signed-out user
+    // or overwrite another account's token. Apply once after the guard.
+    const isolated = new PocketBase(pocketBaseUrl, new BaseAuthStore())
+    isolated.authStore.save(token, pb.authStore.record)
+    isolated.beforeSend = pb.beforeSend
     try {
-      await pb.collection('users').authRefresh()
+      await isolated.collection('users').authRefresh()
     } catch (err) {
-      // Best-effort -- e.g. offline or PocketBase unreachable; the cached
-      // snapshot stays as-is until the next successful refresh.
       trackEvent('sync_failed', { stage: 'auth_refresh', error: String(err) })
     }
-    // The reconciliation endpoint is authoritative. Some older PocketBase
-    // auth responses omit a newly-added custom field and would otherwise
-    // overwrite a confirmed paid result with the cached `false` value. Apply
-    // the server result to the auth store after authRefresh so React updates
-    // immediately and the paid account cannot be re-paywalled.
-    if (reconciledAsEntitled && pb.authStore.record?.id === accountId) {
-      pb.authStore.save(pb.authStore.token, { ...pb.authStore.record, entitled: true })
+    if (!unchanged()) return null
+    const fresh = isolated.authStore.record
+    if (fresh?.id === accountId) {
+      const entitled = authoritative ?? (reconciliationFailed ? oldEntitled : fresh.entitled ?? oldEntitled)
+      pb.authStore.save(isolated.authStore.token, { ...fresh, entitled })
     }
-    if (accountId && pb.authStore.record?.id === accountId) await refreshChristmasGrant(accountId)
-    return currentUser()
+    if (pb.authStore.record?.id === accountId) await refreshChristmasGrant(accountId)
+    return pb.authStore.record?.id === accountId ? currentUser() : null
   })()
-  entitlementRefreshPromise = refresh.finally(() => {
+  const promise = refresh.finally(() => {
     entitlementRefreshCount = Math.max(0, entitlementRefreshCount - 1)
-    entitlementRefreshPromise = null
+    if (entitlementRefreshPromise?.promise === promise) entitlementRefreshPromise = null
     notifyEntitlementListeners()
   })
-  return entitlementRefreshPromise
+  entitlementRefreshPromise = { account: accountId, token, promise }
+  return promise
 }
 
 // Polar can redirect back a fraction before its order.paid webhook has
 // finished. Refresh a few times in the background so a successful purchase
 // unlocks without requiring a manual reload or a trip through Settings.
-export async function refreshEntitlementAfterCheckout(): Promise<void> {
+let checkoutRecovery: { account: string; promise: Promise<void> } | null = null
+export function refreshEntitlementAfterCheckout(): Promise<void> {
   // A direct Polar reconciliation normally grants the pass on attempt zero.
   // Keep checking for about 40 seconds as a fallback for a slow webhook or a
   // temporarily unavailable Polar API; this runs in the background, while
   // the UI stays explicit that access is still being checked.
-  const delays = [0, 1_000, 2_000, 4_000, 8_000, 16_000]
-  for (const delay of delays) {
-    if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay))
-    const user = await refreshEntitlement({ force: true })
-    if (!user || pb.authStore.record?.entitled === true) return
-  }
+  const account = pb.authStore.record?.id
+  if (!account) return Promise.resolve()
+  if (checkoutRecovery?.account === account) return checkoutRecovery.promise
+  const promise = (async () => {
+    for (const delay of [0, 1_000, 2_000, 4_000, 8_000, 16_000]) {
+      if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay))
+      if (pb.authStore.record?.id !== account) return
+      const user = await refreshEntitlement({ force: true })
+      if (!user || pb.authStore.record?.entitled === true) return
+    }
+  })().finally(() => { if (checkoutRecovery?.promise === promise) checkoutRecovery = null })
+  checkoutRecovery = { account, promise }
+  return promise
 }
 
 // Persists onboarding completion -- and the answers the account-side questions

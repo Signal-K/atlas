@@ -4,7 +4,7 @@ name: Deploy Cloudflare Pages preview
 # returns the canonical preview URL; do not construct a pages.dev hostname here.
 on:
   push:
-    branches-ignore: [master, cycle/2026-11-30]
+    branches-ignore: [master, cycle/2026-11-30, review/atlas-consolidated-release-20270102]
     paths-ignore:
       - 'ios/**'
       - '.github/**'
@@ -51,13 +51,6 @@ jobs:
           VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY_TEST }}
-      - name: Configure DarkSkySites server-only Preview bindings
-        if: github.ref == 'refs/heads/review/atlas-landing-functional-20270102'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DARKSKYSITES_API_KEY: ${{ secrets.DARKSKYSITES_API_KEY }}
-        run: node scripts/configure-preview-dark-sky.mjs
       - name: Deploy preview to Cloudflare Pages
         id: deploy
         env:

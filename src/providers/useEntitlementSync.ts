@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { refreshEntitlement, refreshEntitlementAfterCheckout, useAuth } from '../lib/auth'
 import { identifyAnalyticsUser, startProductSessionRecording } from '../lib/analytics'
+import { pb } from '../lib/pocketbase'
 import { captureDemoAccessCodeFromUrl } from '../lib/demoAccess'
 
 /**
@@ -27,13 +28,31 @@ export function useEntitlementSync() {
   // re-trigger on every subsequent render/navigation.
   useEffect(() => {
     const params = new URLSearchParams(routerLocation.search)
-    if (!params.has('checkout')) return
+    const returned = params.has('checkout')
+    let pending: string | null = null
+    try { pending = sessionStorage.getItem('atlas-pending-polar') } catch { /* blocked storage */ }
+    if (!user || (!returned && pending !== user.id)) return
+    if (returned && pending && pending !== user.id) {
+      // A return for another local session cannot apply to this account.
+      params.delete('checkout')
+      navigate({ pathname: routerLocation.pathname, search: params.toString() }, { replace: true })
+      return
+    }
+    if (returned) {
+      try { sessionStorage.setItem('atlas-pending-polar', user.id) } catch { /* blocked storage */ }
+    }
     params.delete('checkout')
     const search = params.toString()
-    navigate({ pathname: routerLocation.pathname, search: search ? `?${search}` : '' }, { replace: true })
-    void refreshEntitlementAfterCheckout()
+    if (returned) navigate({ pathname: routerLocation.pathname, search: search ? `?${search}` : '' }, { replace: true })
+    // Keep the account marker through a transient outage/reload. Remove only
+    // after the provider-backed account state actually reports active.
+    void refreshEntitlementAfterCheckout().then(() => {
+      try {
+        if (sessionStorage.getItem('atlas-pending-polar') === user.id && user.id === pb.authStore.record?.id && pb.authStore.record?.entitled === true) sessionStorage.removeItem('atlas-pending-polar')
+      } catch { /* blocked storage */ }
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to the checkout param appearing
-  }, [routerLocation.search])
+  }, [routerLocation.search, user?.id])
 
   // Pick up server-side entitlement changes when a user returns to this tab
   // after completing checkout or an administrator reconciles a missed order.
@@ -45,7 +64,11 @@ export function useEntitlementSync() {
     // record and remain paywalled until they manually press "Check purchase".
     void refreshEntitlement()
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refreshEntitlement()
+      if (document.visibilityState === 'visible') {
+        let pending = false
+        try { pending = sessionStorage.getItem('atlas-pending-polar') === user?.id } catch { /* blocked storage */ }
+        void refreshEntitlement({ force: pending })
+      }
     }
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)

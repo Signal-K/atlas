@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({page})=>{
   await page.route('**/api/**',route=>route.abort())
-  await page.route('**/api/landing-review/light-pollution?**',route=>route.fulfill({json:{sqm:17.09,bortleClass:9,dataset:{id:'10_2026',year:2026,month:10,fallbackUsed:false,fallbackFrom:null,fallbackReason:null},quality:{status:'screened',method:'seasonal_temporal_v1',coverageVerified:false,flags:[]}}}))
+  await page.route('**/api/atlas/v1/light-pollution?**',route=>route.fulfill({json:{sqm:17.09,bortleClass:9,dataset:{id:'10_2026',year:2026,month:10,fallbackUsed:false,fallbackFrom:null,fallbackReason:null},quality:{status:'screened',method:'seasonal_temporal_v1',coverageVerified:false,flags:[]}}}))
   await page.route('**/v1/search?**',route=>route.fulfill({json:{results:[{name:'London',latitude:51.5074,longitude:-.1278,country:'United Kingdom',timezone:'Europe/London'}]}}))
   await page.clock.setFixedTime(new Date('2027-01-02T10:00:00Z'))
   const times=Array.from({length:72},(_,i)=>new Date(Date.UTC(2027,0,2,i)).toISOString().slice(0,16))
@@ -11,7 +11,7 @@ test.beforeEach(async ({page})=>{
 
 test('guest feed without location does not present fallback targets or weather',async({page})=>{
   await page.goto('/app/hub')
-  await expect(page.getByRole('button',{name:'Choose a city'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Choose observing location'})).toBeVisible()
   await expect(page.getByRole('region',{name:'Daily observing focus'})).toHaveCount(0)
   await expect(page.getByRole('region',{name:"Tonight's scorecard"})).toHaveCount(0)
   await page.goto('/app/dictionary')

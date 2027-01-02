@@ -90,8 +90,8 @@ function localNightSkyFallbackEvents(now = new Date()): SkyEvent[] {
 // just wrote and leaving only stragglers (e.g. the always-re-added local
 // fallback events) behind. Sharing one in-flight promise across callers
 // avoids that race entirely.
-let inFlightPull: Promise<void> | null = null
-let inFlightObservationPull: Promise<void> | null = null
+let inFlightPull: Promise<boolean> | null = null
+let inFlightObservationPull: Promise<boolean> | null = null
 
 function skyEventFromRecord(record: Record<string, any>): SkyEvent {
   return {
@@ -114,7 +114,7 @@ function skyEventFromRecord(record: Record<string, any>): SkyEvent {
   }
 }
 
-export function pullSkyEvents(windowDays = 270): Promise<void> {
+export function pullSkyEvents(windowDays = 270): Promise<boolean> {
   if (inFlightPull) return inFlightPull
   inFlightPull = pullSkyEventsNow(windowDays).finally(() => {
     inFlightPull = null
@@ -122,8 +122,8 @@ export function pullSkyEvents(windowDays = 270): Promise<void> {
   return inFlightPull
 }
 
-async function pullSkyEventsNow(windowDays: number): Promise<void> {
-  if (!navigator.onLine) return
+async function pullSkyEventsNow(windowDays: number): Promise<boolean> {
+  if (!navigator.onLine) return false
 
   const now = new Date()
   const end = new Date(now.getTime() + windowDays * 86400_000)
@@ -190,9 +190,11 @@ async function pullSkyEventsNow(windowDays: number): Promise<void> {
       if (staleIds.length > 0) await db.skyEvents.bulkDelete(staleIds)
       await db.skyEvents.bulkPut(mergedEvents)
     })
+    return true
   } catch (err) {
     trackEvent('sync_failed', { stage: 'pull_sky_events', error: String(err) })
     await db.skyEvents.bulkPut(localNightSkyFallbackEvents(now))
+    return false
   }
 }
 
@@ -205,7 +207,7 @@ async function pullSkyEventsNow(windowDays: number): Promise<void> {
 // Keep this as a bounded, authenticated pull. We deliberately do not delete
 // local-only records that the server does not return: an interrupted/offline
 // write must remain recoverable in the browser that created it.
-export function pullObservations(): Promise<void> {
+export function pullObservations(): Promise<boolean> {
   if (inFlightObservationPull) return inFlightObservationPull
   inFlightObservationPull = pullObservationsNow().finally(() => {
     inFlightObservationPull = null
@@ -282,12 +284,14 @@ async function pullObservationPhoto(record: Parameters<typeof pb.files.getURL>[0
   }
 }
 
-async function pullObservationsNow(): Promise<void> {
-  if (!pb.authStore.isValid || !navigator.onLine) return
+async function pullObservationsNow(): Promise<boolean> {
+  if (!pb.authStore.isValid) return true
+  if (!navigator.onLine) return false
+  let fresh = true
 
   try {
     const userId = pb.authStore.record?.id as string | undefined
-    if (!userId) return
+    if (!userId) return false
 
     const records = await pb.collection('atlas_observations').getFullList({
       sort: '-observed_at',
@@ -389,6 +393,7 @@ async function pullObservationsNow(): Promise<void> {
 
     const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
     if (failures.length > 0) {
+      fresh = false
       // Surfaced for debugging (this used to fail silently); the Journal
       // still shows whatever did hydrate successfully above.
       console.error(`pullObservationsNow: ${failures.length}/${records.length} observations failed to hydrate`, failures[0].reason)
@@ -396,6 +401,7 @@ async function pullObservationsNow(): Promise<void> {
   } catch (err) {
     // The Journal continues to show its local cache offline or when the
     // private collection is temporarily unavailable.
+    fresh = false
     console.error('pullObservationsNow failed', err)
     trackEvent('sync_failed', { stage: 'pull_observations', error: String(err) })
   }
@@ -409,6 +415,7 @@ async function pullObservationsNow(): Promise<void> {
   // `pullObservations()`, so review state refreshes on the same visit with no
   // new hook in any page.
   await pullReviewSubmissions()
+  return fresh
 }
 
 // For a past prominent event, find upcoming events a user would recognize

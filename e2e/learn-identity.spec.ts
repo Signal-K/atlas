@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test'
+
+test('Learn keeps challenge and lesson identities separate across navigation', async ({ page }) => {
+  const duplicateKeys: string[] = []
+  page.on('console', message => {
+    if (message.type() === 'error' && /same key|unique.*key/i.test(message.text())) duplicateKeys.push(message.text())
+  })
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.addInitScript(() => localStorage.setItem('atlas-manual-location', JSON.stringify({ name: 'London', lat: 51.5074, lon: -0.1278, timeZone: 'Europe/London' })))
+  await page.route('**/api/**', route => route.abort())
+  await page.goto('/app/hub')
+  const nav = page.getByRole('navigation', { name: 'Primary mobile' })
+  await nav.getByRole('link', { name: 'Learn', exact: true }).click()
+  const challenge = page.getByRole('region', { name: 'Christmas sky challenge' })
+  const lessons = page.getByRole('region', { name: 'Learn the sky' })
+  await expect(challenge).toHaveCount(1)
+  await expect(lessons).toHaveCount(1)
+  await lessons.getByText('Let your eyes adjust', { exact: true }).click()
+  await lessons.getByRole('button', { name: 'Spend time away from bright lights' }).click()
+  await expect(lessons).toContainText('1 of 3 short lessons completed')
+  await nav.getByRole('link', { name: 'Sky Guide', exact: true }).click()
+  await page.getByRole('searchbox', { name: 'Search the Sky Dictionary' }).fill('Messier 31')
+  await page.getByRole('button', { name: /Andromeda Galaxy/ }).click()
+  const detail = page.getByRole('dialog', { name: 'Andromeda Galaxy' })
+  await expect(detail.getByText('Minimum equipment')).toBeVisible()
+  await detail.getByRole('button', { name: 'Close', exact: true }).click()
+  await nav.getByRole('link', { name: 'Learn', exact: true }).click()
+  await expect(challenge).toHaveCount(1)
+  await expect(lessons).toHaveCount(1)
+  await expect(lessons).toContainText('1 of 3 short lessons completed')
+  await expect(nav.getByRole('link', { name: 'Learn', exact: true })).toHaveAttribute('aria-current', 'page')
+  expect(await nav.getByRole('link').count()).toBe(5)
+  expect(await nav.evaluate(el => [...el.querySelectorAll('a')].every(a => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().height >= 44))).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  // At 320 CSS px verify keyboard activation and accessible names, then check
+  // the narrower 256 CSS px layout (equivalent available width to 125% zoom).
+  await nav.getByRole('link', { name: 'Sky Guide', exact: true }).focus()
+  await expect(nav.getByRole('link', { name: 'Sky Guide', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/app\/dictionary$/)
+  await page.setViewportSize({ width: 256, height: 544 })
+  for (const label of ['Tonight', 'Sky Guide', 'Learn', 'Journal', 'Settings']) {
+    await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+  }
+  expect(await nav.evaluate(el => [...el.querySelectorAll('a')].every(a => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().height >= 44))).toBe(true)
+  await page.setViewportSize({ width: 320, height: 680 })
+  await nav.getByRole('link', { name: 'Learn', exact: true }).click()
+  await expect(lessons).toContainText('1 of 3 short lessons completed')
+  expect(duplicateKeys, duplicateKeys.join('\n')).toEqual([])
+})
